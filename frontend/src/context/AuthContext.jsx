@@ -1,22 +1,13 @@
 /**
  * AuthContext.jsx
  * ---------------
- * Menyediakan state sesi administrator ke seluruh aplikasi:
- *   - admin     : objek data admin (id, nama, email, status) atau null jika belum login
- *   - loading   : true selama sedang memverifikasi sesi ke backend
- *   - login()   : mengirim kredensial, menyimpan data admin ke state jika berhasil
- *   - logout()  : menghapus sesi di backend, membersihkan state
- *
- * Token JWT disimpan di cookie httpOnly oleh backend sehingga frontend tidak
- * perlu menyentuhnya secara langsung. AuthContext hanya menyimpan data profil
- * admin di React state (memori, bukan localStorage) untuk keamanan lebih baik.
- *
- * Endpoint backend:
- *   POST /api/auth/login   { email, password }
- *   POST /api/auth/logout
- *   GET  /api/auth/me
- *
- * useAuth() : hook pendek untuk mengonsumsi konteks ini dari komponen manapun.
+ * Menyediakan state sesi dari backend database untuk:
+ *   - user  : sesi Mahasiswa atau Dosen ({ id, nama, role, nim?, username?, email?, prodi? })
+ *   - admin : sesi Administrator ({ id, nama, email, status })
+ *   - loginMahasiswa(nim, password)
+ *   - loginDosen(identifier, password)
+ *   - login(email, password) -> login administrator
+ *   - logout() / logoutUser()
  */
 
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
@@ -25,29 +16,40 @@ import api, { ambilPesanError } from '../services/api';
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
-  const [admin, setAdmin]     = useState(null);
-  const [loading, setLoading] = useState(true); // true saat verifikasi awal
+  const [admin, setAdmin] = useState(null);
+  const [user, setUser] = useState(null);
+  const [loading, setLoading] = useState(true);
 
-  /* ---- Verifikasi sesi saat aplikasi pertama dimuat ---- */
+  /* ---- Verifikasi sesi admin & user saat aplikasi pertama dimuat ---- */
   useEffect(() => {
     let aktif = true;
 
     async function periksaSesi() {
-      try {
-        const { data } = await api.get('/auth/me');
-        if (aktif) setAdmin(data.data);
-      } catch {
-        // Belum login atau token kedaluwarsa — biarkan admin = null
-      } finally {
-        if (aktif) setLoading(false);
+      const [hasilAdmin, hasilUser] = await Promise.allSettled([
+        api.get('/auth/me'),
+        api.get('/auth/user/me'),
+      ]);
+
+      if (!aktif) return;
+
+      if (hasilAdmin.status === 'fulfilled') {
+        setAdmin(hasilAdmin.value.data?.data ?? null);
       }
+
+      if (hasilUser.status === 'fulfilled') {
+        setUser(hasilUser.value.data?.data ?? null);
+      }
+
+      setLoading(false);
     }
 
     periksaSesi();
-    return () => { aktif = false; };
+    return () => {
+      aktif = false;
+    };
   }, []);
 
-  /* ---- Sesi berakhir di tengah pemakaian (401 dari interceptor) ---- */
+  /* ---- Sesi berakhir di tengah pemakaian ---- */
   useEffect(() => {
     function tanganiSesiBerakhir() {
       setAdmin(null);
@@ -57,34 +59,72 @@ export function AuthProvider({ children }) {
     return () => window.removeEventListener('ejurnal:sesi-berakhir', tanganiSesiBerakhir);
   }, []);
 
-  /* ---- Login ---- */
+  /* ---- Login Mahasiswa (NIM & Kata Sandi) ---- */
+  const loginMahasiswa = useCallback(async (nim, password) => {
+    const { data } = await api.post('/auth/mahasiswa/login', {
+      nim: String(nim || '').trim(),
+      password,
+    });
+    setUser(data.data);
+    return data.data;
+  }, []);
+
+  /* ---- Login Dosen (Username atau Email & Kata Sandi) ---- */
+  const loginDosen = useCallback(async (identifier, password) => {
+    const { data } = await api.post('/auth/dosen/login', {
+      identifier: String(identifier || '').trim(),
+      password,
+    });
+    setUser(data.data);
+    return data.data;
+  }, []);
+
+  /* ---- Logout Mahasiswa / Dosen ---- */
+  const logoutUser = useCallback(async () => {
+    try {
+      await api.post('/auth/user/logout');
+    } catch {
+      // Abaikan error jaringan
+    } finally {
+      setUser(null);
+    }
+  }, []);
+
+  /* ---- Login Administrator ---- */
   const login = useCallback(async (email, password) => {
-    // Lemparkan error agar komponen penangkap (LoginAdminPage) bisa menampilkan pesan
     const { data } = await api.post('/auth/login', { email, password });
     setAdmin(data.data);
   }, []);
 
-  /* ---- Logout ---- */
+  /* ---- Logout Administrator ---- */
   const logout = useCallback(async () => {
     try {
       await api.post('/auth/logout');
     } catch {
-      // Abaikan error jaringan — hapus state lokal tetap
+      // Abaikan error jaringan
     } finally {
       setAdmin(null);
     }
   }, []);
 
   return (
-    <AuthContext.Provider value={{ admin, loading, login, logout }}>
+    <AuthContext.Provider
+      value={{
+        admin,
+        user,
+        loading,
+        login,
+        logout,
+        loginMahasiswa,
+        loginDosen,
+        logoutUser,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );
 }
 
-/* ------------------------------------------------------------------ */
-/*  Hook                                                               */
-/* ------------------------------------------------------------------ */
 export function useAuth() {
   const ctx = useContext(AuthContext);
   if (!ctx) throw new Error('useAuth harus dipakai di dalam <AuthProvider>');

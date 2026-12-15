@@ -132,13 +132,27 @@ export async function unggahDokumen(jurnalId, berkas, metadata = {}, onProgress)
   if (metadata.status_akses) form.append('status_akses', metadata.status_akses);
 
   const { data } = await api.post(`/journals/${jurnalId}/document`, form, {
-    headers: { 'Content-Type': 'multipart/form-data' },
     onUploadProgress: onProgress
       ? (evt) => {
           if (evt.total) onProgress(Math.round((evt.loaded * 100) / evt.total));
         }
       : undefined,
   });
+  return data.data;
+}
+
+/**
+ * Unggah gambar cover untuk sebuah jurnal.
+ * Endpoint: POST /journals/:id/cover (multipart/form-data, field: "cover")
+ *
+ * @param {number|string} jurnalId
+ * @param {File} berkas
+ */
+export async function unggahCover(jurnalId, berkas) {
+  const form = new FormData();
+  form.append('cover', berkas);
+
+  const { data } = await api.post(`/journals/${jurnalId}/cover`, form);
   return data.data;
 }
 

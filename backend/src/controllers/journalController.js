@@ -1,5 +1,7 @@
 const journalService = require('../services/journalService');
 const documentService = require('../services/documentService');
+const { Jurnal } = require('../models');
+const AppError = require('../utils/AppError');
 const asyncHandler = require('../utils/asyncHandler');
 const { success, created } = require('../utils/response');
 const { sanitizeFilename } = require('../utils/fileHelper');
@@ -44,6 +46,18 @@ const remove = asyncHandler(async (req, res) => {
   return success(res, data, 'Jurnal berhasil dihapus.');
 });
 
+const uploadCover = asyncHandler(async (req, res) => {
+  const jurnal = await Jurnal.findByPk(req.params.id);
+  if (!jurnal) {
+    throw new AppError('Jurnal tidak ditemukan.', 404);
+  }
+
+  const coverUrl = `/api/covers/${req.file.filename}`;
+  await jurnal.update({ cover_path: coverUrl });
+
+  return success(res, { id: jurnal.id, cover_path: coverUrl }, 'Cover jurnal berhasil diunggah.');
+});
+
 const read = asyncHandler(async (req, res, next) => {
   const { dokumen, absolutePath } = await documentService.resolveBaca(
     req.params.id,
@@ -80,5 +94,6 @@ module.exports = {
   create,
   update,
   remove,
+  uploadCover,
   read,
 };

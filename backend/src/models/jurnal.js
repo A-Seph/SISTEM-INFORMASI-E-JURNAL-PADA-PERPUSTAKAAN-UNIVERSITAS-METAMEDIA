@@ -70,6 +70,10 @@ module.exports = (sequelize, DataTypes) => {
           },
         },
       },
+      cover_path: {
+        type: DataTypes.STRING(255),
+        allowNull: true,
+      },
     },
     {
       tableName: 'jurnal',

@@ -1,260 +1,409 @@
-/**
- * AdminLayout.jsx
- * ---------------
- * Layout utama semua halaman administrator.
- *
- * Struktur:
- *   - Sidebar kiri tetap (desktop): Navy gelap #163A70, logo, menu, tombol logout
- *   - Topbar atas: putih bersih, judul halaman, profil admin di kanan
- *   - Konten halaman (Outlet)
- *
- * Dijaga ProtectedRoute → hanya admin yang sudah login yang bisa masuk.
- */
-
-import { useState } from 'react';
-import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { useMemo, useState } from 'react';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
-  LayoutDashboard,
-  BookOpen,
-  FolderOpen,
-  FileText,
-  Users,
   BarChart3,
+  Bell,
+  BookOpen,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  FolderKanban,
+  LayoutDashboard,
   LogOut,
   Menu,
-  X,
-  ChevronDown,
+  PenTool,
+  Search,
+  Settings,
   UserCircle2,
+  Users,
+  X,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { LIBRARY_NAME } from '../utils/constants';
 
-/* ------------------------------------------------------------------ */
-/*  Daftar menu navigasi                                               */
-/* ------------------------------------------------------------------ */
 const MENU_ADMIN = [
-  { ke: '/admin/dashboard', label: 'Dashboard',         Ikon: LayoutDashboard },
-  { ke: '/admin/jurnal',    label: 'Data Jurnal',        Ikon: BookOpen        },
-  { ke: '/admin/kategori',  label: 'Kategori Jurnal',    Ikon: FolderOpen      },
-  { ke: '/admin/dokumen',   label: 'Dokumen Jurnal',     Ikon: FileText        },
-  { ke: '/admin/akun',      label: 'Akun Administrator', Ikon: Users           },
-  { ke: '/admin/laporan',   label: 'Laporan Koleksi',    Ikon: BarChart3       },
+  { ke: '/admin/dashboard', label: 'Dashboard', Ikon: LayoutDashboard },
+  { ke: '/admin/jurnal', label: 'Kelola Jurnal', Ikon: BookOpen },
+  { ke: '/admin/kategori', label: 'Kategori Jurnal', Ikon: FolderKanban },
+  { ke: '/admin/pengguna', label: 'Kelola Pengguna', Ikon: Users },
+  { ke: '/admin/penulis', label: 'Kelola Penulis', Ikon: PenTool },
+  { ke: '/admin/laporan', label: 'Laporan', Ikon: BarChart3 },
+  { ke: '/admin/pengaturan', label: 'Pengaturan', Ikon: Settings },
 ];
 
-/* ------------------------------------------------------------------ */
-/*  Item navigasi sidebar                                              */
-/* ------------------------------------------------------------------ */
-function NavItem({ ke, label, Ikon, onClick }) {
+const NOTIFIKASI_AWAL = [
+  {
+    id: 1,
+    judul: 'Jurnal baru ditambahkan',
+    waktu: '10 menit lalu',
+    dibaca: false,
+  },
+  {
+    id: 2,
+    judul: '3 pengguna mahasiswa baru terdaftar',
+    waktu: '2 jam lalu',
+    dibaca: false,
+  },
+  {
+    id: 3,
+    judul: 'Laporan bulanan siap dicetak',
+    waktu: 'Kemarin',
+    dibaca: true,
+  },
+];
+
+function NavItem({ ke, label, Ikon, ciut = false, onClick }) {
   return (
     <NavLink
       to={ke}
       end={ke === '/admin/dashboard'}
       onClick={onClick}
+      title={ciut ? label : undefined}
       className={({ isActive }) =>
-        `flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-all ${
+        `group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all ${
+          ciut ? 'justify-center px-2.5' : ''
+        } ${
           isActive
-            ? 'bg-[#2563EB] text-white shadow-sm'
-            : 'text-white/70 hover:bg-white/10 hover:text-white'
+            ? 'bg-[#0866D8] text-white shadow-sm'
+            : 'text-blue-100/80 hover:bg-white/10 hover:text-white'
         }`
       }
     >
       {({ isActive }) => (
         <>
           <Ikon
-            className={`size-4.5 shrink-0 ${isActive ? 'text-white' : 'text-white/60'}`}
+            className={`size-[1.15rem] shrink-0 ${
+              isActive ? 'text-white' : 'text-blue-200/75 group-hover:text-white'
+            }`}
             aria-hidden="true"
           />
-          <span>{label}</span>
+          {!ciut ? <span className="truncate">{label}</span> : null}
         </>
       )}
     </NavLink>
   );
 }
 
-/* ------------------------------------------------------------------ */
-/*  Sidebar                                                            */
-/* ------------------------------------------------------------------ */
-function Sidebar({ onTutup }) {
-  const { admin, logout } = useAuth();
+function Sidebar({ ciut = false, onToggleCiut, onTutup }) {
+  const { logout } = useAuth();
   const navigate = useNavigate();
 
   async function handleLogout() {
     await logout();
-    navigate('/login', { replace: true });
+    navigate('/login-admin', { replace: true });
   }
 
   return (
-    <aside
-      className="flex h-full w-64 flex-col"
-      style={{ backgroundColor: '#163A70' }}
-    >
-      {/* ---- Logo & nama aplikasi ---- */}
-      <div className="flex items-center justify-between gap-2 px-4 py-5 border-b border-white/10">
+    <aside className="flex h-full w-full flex-col bg-[#102D59] text-white">
+      {/* Header Logo E-Jurnal & Nama Perpustakaan */}
+      <div className="flex items-center justify-between gap-2 border-b border-white/10 px-4 py-4">
         <Link
           to="/admin/dashboard"
-          className="flex items-center gap-3 min-w-0"
           onClick={onTutup}
+          className={`flex min-w-0 items-center gap-3 ${ciut ? 'mx-auto' : ''}`}
         >
           <img
             src="/images/logo.png"
-            alt="Logo Universitas Metamedia"
-            className="h-9 w-9 shrink-0 rounded-full object-cover ring-2 ring-white/20"
+            alt="Logo E-Jurnal Universitas Metamedia"
+            className="size-9 shrink-0 rounded-lg bg-white/95 p-0.5 object-contain"
           />
-          <div className="min-w-0 leading-tight">
-            <p className="truncate text-sm font-bold text-white">E-Jurnal</p>
-            <p className="truncate text-[0.65rem] text-white/55">
-              Universitas Metamedia
-            </p>
-          </div>
+          {!ciut ? (
+            <div className="min-w-0 leading-tight">
+              <p className="truncate font-display text-sm font-bold text-white">E-Jurnal</p>
+              <p className="truncate text-[0.66rem] text-blue-200/80">{LIBRARY_NAME}</p>
+            </div>
+          ) : null}
         </Link>
 
-        {/* Tombol tutup — hanya mobile */}
-        {onTutup && (
+        {onTutup ? (
           <button
             type="button"
             aria-label="Tutup menu"
             onClick={onTutup}
-            className="shrink-0 rounded-lg p-1.5 text-white/60 transition hover:bg-white/10 hover:text-white lg:hidden"
+            className="shrink-0 rounded-lg p-1.5 text-white/70 transition hover:bg-white/10 hover:text-white lg:hidden"
           >
             <X className="size-5" aria-hidden="true" />
           </button>
-        )}
+        ) : null}
       </div>
 
-      {/* ---- Navigasi ---- */}
-      <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-0.5" aria-label="Navigasi admin">
+      {/* Navigasi Utama (7 Menu + 1 Logout = 8 Item) */}
+      <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4" aria-label="Navigasi admin">
         {MENU_ADMIN.map(({ ke, label, Ikon }) => (
-          <NavItem key={ke} ke={ke} label={label} Ikon={Ikon} onClick={onTutup} />
+          <NavItem
+            key={ke}
+            ke={ke}
+            label={label}
+            Ikon={Ikon}
+            ciut={ciut}
+            onClick={onTutup}
+          />
         ))}
       </nav>
 
-      {/* ---- Info admin + logout ---- */}
-      <div className="border-t border-white/10 px-3 py-4 space-y-1">
-        <div className="rounded-lg bg-white/8 px-3 py-2.5">
-          <p className="truncate text-xs font-semibold text-white">
-            {admin?.nama || 'Administrator'}
-          </p>
-          <p className="truncate text-[0.65rem] text-white/50">
-            {admin?.email || ''}
-          </p>
-        </div>
+      {/* Logout & Toggle Sidebar */}
+      <div className="space-y-1.5 border-t border-white/10 px-3 py-3">
         <button
           type="button"
           onClick={handleLogout}
-          className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-white/70 transition hover:bg-red-500/20 hover:text-red-300"
+          title={ciut ? 'Logout' : undefined}
+          className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-blue-100/80 transition hover:bg-red-500/20 hover:text-red-200 ${
+            ciut ? 'justify-center px-2.5' : ''
+          }`}
         >
-          <LogOut className="size-4 shrink-0" aria-hidden="true" />
-          Keluar
+          <LogOut className="size-[1.15rem] shrink-0" aria-hidden="true" />
+          {!ciut ? <span>Logout</span> : null}
         </button>
+
+        {onToggleCiut ? (
+          <button
+            type="button"
+            onClick={onToggleCiut}
+            className={`hidden w-full items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs font-medium text-blue-100/80 transition hover:bg-white/10 hover:text-white lg:flex ${
+              ciut ? 'justify-center px-2' : 'justify-between'
+            }`}
+            aria-label={ciut ? 'Perluas sidebar' : 'Ciutkan sidebar'}
+          >
+            {!ciut ? <span>Ciutkan Menu</span> : null}
+            {ciut ? (
+              <ChevronRight className="size-4" aria-hidden="true" />
+            ) : (
+              <ChevronLeft className="size-4" aria-hidden="true" />
+            )}
+          </button>
+        ) : null}
       </div>
     </aside>
   );
 }
 
-/* ------------------------------------------------------------------ */
-/*  Topbar                                                             */
-/* ------------------------------------------------------------------ */
 function Topbar({ onBukaSidebar }) {
   const { admin, logout } = useAuth();
+  const location = useLocation();
   const navigate = useNavigate();
-  const [dropdownTerbuka, setDropdownTerbuka] = useState(false);
+
+  const [kataCari, setKataCari] = useState('');
+  const [notifTerbuka, setNotifTerbuka] = useState(false);
+  const [profilTerbuka, setProfilTerbuka] = useState(false);
+  const [notifikasi, setNotifikasi] = useState(NOTIFIKASI_AWAL);
+
+  const menuAktif = useMemo(() => {
+    const cocok = MENU_ADMIN.find((m) => location.pathname.startsWith(m.ke));
+    return cocok || { label: 'Dashboard', ke: '/admin/dashboard' };
+  }, [location.pathname]);
+
+  const belumDibaca = notifikasi.filter((n) => !n.dibaca).length;
+
+  const tandaiSemuaDibaca = () => {
+    setNotifikasi((prev) => prev.map((n) => ({ ...n, dibaca: true })));
+  };
+
+  const kirimCari = (e) => {
+    e.preventDefault();
+    const q = kataCari.trim();
+    navigate(q ? `/admin/jurnal?q=${encodeURIComponent(q)}` : '/admin/jurnal');
+  };
 
   async function handleLogout() {
-    setDropdownTerbuka(false);
+    setProfilTerbuka(false);
     await logout();
-    navigate('/login', { replace: true });
+    navigate('/login-admin', { replace: true });
   }
 
   return (
-    <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-4 border-b border-[#E2E8F0] bg-white px-4 md:px-6">
-      {/* Tombol buka sidebar (mobile) */}
-      <button
-        type="button"
-        aria-label="Buka menu navigasi"
-        onClick={onBukaSidebar}
-        className="rounded-lg p-1.5 text-slate-600 transition hover:bg-slate-100 lg:hidden"
-      >
-        <Menu className="size-5" aria-hidden="true" />
-      </button>
+    <header className="sticky top-0 z-30 border-b border-slate-200 bg-white px-4 py-3 md:px-6 print:hidden">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        {/* Kiri: Tombol Menu Mobile + Judul Halaman & Breadcrumb */}
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            aria-label="Buka menu navigasi"
+            onClick={onBukaSidebar}
+            className="rounded-lg border border-slate-200 p-2 text-[#172B4D] transition hover:bg-slate-50 lg:hidden"
+          >
+            <Menu className="size-5" aria-hidden="true" />
+          </button>
 
-      {/* Spacer — mendorong profil ke kanan */}
-      <div className="flex-1" />
+          <div>
+            <h1 className="font-display text-lg font-bold leading-tight text-[#172B4D]">
+              {menuAktif.label}
+            </h1>
+            <nav aria-label="Breadcrumb" className="mt-0.5 flex items-center gap-1.5 text-xs text-slate-500">
+              <Link to="/admin/dashboard" className="hover:text-[#0866D8]">
+                Admin
+              </Link>
+              <span>/</span>
+              <span className="font-medium text-[#0866D8]">{menuAktif.label}</span>
+            </nav>
+          </div>
+        </div>
 
-      {/* Profil admin */}
-      <div className="relative">
-        <button
-          type="button"
-          onClick={() => setDropdownTerbuka((v) => !v)}
-          className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm transition hover:bg-slate-100"
-          aria-expanded={dropdownTerbuka}
-          aria-haspopup="true"
-        >
-          <span className="flex size-7 items-center justify-center rounded-full bg-[#163A70] text-white">
-            <UserCircle2 className="size-4" aria-hidden="true" />
-          </span>
-          <span className="hidden text-sm font-medium text-slate-700 sm:block">
-            {admin?.nama || 'Admin'}
-          </span>
-          <span className="hidden rounded-full bg-slate-100 px-2 py-0.5 text-[0.65rem] font-semibold uppercase tracking-wider text-slate-500 sm:block">
-            admin
-          </span>
-          <ChevronDown
-            className={`size-4 text-slate-400 transition-transform ${dropdownTerbuka ? 'rotate-180' : ''}`}
-            aria-hidden="true"
-          />
-        </button>
-
-        {/* Dropdown */}
-        {dropdownTerbuka && (
-          <>
-            <div
-              className="fixed inset-0 z-10"
-              onClick={() => setDropdownTerbuka(false)}
+        {/* Kanan: Pencarian, Notifikasi, Profil Admin */}
+        <div className="flex items-center gap-2.5 sm:gap-3">
+          <form onSubmit={kirimCari} className="relative hidden md:block">
+            <Search
+              className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400"
               aria-hidden="true"
             />
-            <div className="absolute right-0 top-full z-20 mt-1.5 w-52 rounded-xl border border-slate-200 bg-white py-1 shadow-lg">
-              <div className="border-b border-slate-100 px-4 py-2.5">
-                <p className="truncate text-xs font-semibold text-slate-800">
+            <input
+              type="search"
+              value={kataCari}
+              onChange={(e) => setKataCari(e.target.value)}
+              placeholder="Cari jurnal cepat…"
+              aria-label="Cari jurnal cepat"
+              className="w-56 rounded-xl border border-slate-200 bg-[#F5F7FB] py-2 pl-9 pr-3 text-xs text-[#172B4D] placeholder:text-slate-400 focus:border-[#0866D8] focus:bg-white focus:outline-none"
+            />
+          </form>
+
+          {/* Notifikasi */}
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => {
+                setNotifTerbuka((v) => !v);
+                setProfilTerbuka(false);
+              }}
+              aria-label="Notifikasi"
+              className="relative flex size-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50 hover:text-[#102D59]"
+            >
+              <Bell className="size-4" aria-hidden="true" />
+              {belumDibaca > 0 ? (
+                <span className="absolute -right-1 -top-1 flex size-4 items-center justify-center rounded-full bg-[#0866D8] text-[0.6rem] font-bold text-white">
+                  {belumDibaca}
+                </span>
+              ) : null}
+            </button>
+
+            {notifTerbuka ? (
+              <>
+                <div
+                  className="fixed inset-0 z-10"
+                  onClick={() => setNotifTerbuka(false)}
+                  aria-hidden="true"
+                />
+                <div className="absolute right-0 top-full z-20 mt-2 w-72 rounded-xl border border-slate-200 bg-white p-3 shadow-lg">
+                  <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+                    <p className="text-xs font-bold text-[#172B4D]">Notifikasi</p>
+                    <button
+                      type="button"
+                      onClick={tandaiSemuaDibaca}
+                      className="text-[0.7rem] font-semibold text-[#0866D8] hover:underline"
+                    >
+                      Tandai dibaca
+                    </button>
+                  </div>
+                  <ul className="mt-2 space-y-1.5">
+                    {notifikasi.map((n) => (
+                      <li
+                        key={n.id}
+                        className={`rounded-lg px-2.5 py-2 text-xs ${
+                          n.dibaca ? 'text-slate-500' : 'bg-blue-50/70 font-medium text-[#172B4D]'
+                        }`}
+                      >
+                        <p>{n.judul}</p>
+                        <p className="mt-0.5 text-[0.68rem] text-slate-400">{n.waktu}</p>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </>
+            ) : null}
+          </div>
+
+          {/* Profil Administrator */}
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => {
+                setProfilTerbuka((v) => !v);
+                setNotifTerbuka(false);
+              }}
+              className="flex items-center gap-2.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-left transition hover:bg-slate-50"
+              aria-expanded={profilTerbuka}
+              aria-haspopup="true"
+            >
+              <span className="flex size-7 items-center justify-center rounded-lg bg-[#102D59] text-white">
+                <UserCircle2 className="size-4" aria-hidden="true" />
+              </span>
+              <div className="hidden leading-tight sm:block">
+                <p className="max-w-[9rem] truncate text-xs font-semibold text-[#172B4D]">
                   {admin?.nama || 'Administrator'}
                 </p>
-                <p className="truncate text-[0.65rem] text-slate-400">
-                  {admin?.email || ''}
-                </p>
+                <p className="text-[0.65rem] text-slate-500">Administrator</p>
               </div>
-              <button
-                type="button"
-                onClick={handleLogout}
-                className="flex w-full items-center gap-2.5 px-4 py-2 text-sm text-red-600 transition hover:bg-red-50"
-              >
-                <LogOut className="size-4" aria-hidden="true" />
-                Keluar
-              </button>
-            </div>
-          </>
-        )}
+              <ChevronDown
+                className={`size-3.5 text-slate-400 transition-transform ${
+                  profilTerbuka ? 'rotate-180' : ''
+                }`}
+                aria-hidden="true"
+              />
+            </button>
+
+            {profilTerbuka ? (
+              <>
+                <div
+                  className="fixed inset-0 z-10"
+                  onClick={() => setProfilTerbuka(false)}
+                  aria-hidden="true"
+                />
+                <div className="absolute right-0 top-full z-20 mt-2 w-52 rounded-xl border border-slate-200 bg-white py-1.5 shadow-lg">
+                  <div className="border-b border-slate-100 px-4 py-2">
+                    <p className="truncate text-xs font-semibold text-[#172B4D]">
+                      {admin?.nama || 'Administrator'}
+                    </p>
+                    <p className="truncate text-[0.68rem] text-slate-500">
+                      {admin?.email || 'admin@metamedia.ac.id'}
+                    </p>
+                  </div>
+                  <Link
+                    to="/admin/pengaturan"
+                    onClick={() => setProfilTerbuka(false)}
+                    className="flex items-center gap-2.5 px-4 py-2 text-xs font-medium text-slate-700 transition hover:bg-slate-50"
+                  >
+                    <Settings className="size-3.5 text-slate-500" aria-hidden="true" />
+                    Pengaturan Akun
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={handleLogout}
+                    className="flex w-full items-center gap-2.5 px-4 py-2 text-xs font-medium text-red-600 transition hover:bg-red-50"
+                  >
+                    <LogOut className="size-3.5" aria-hidden="true" />
+                    Logout
+                  </button>
+                </div>
+              </>
+            ) : null}
+          </div>
+        </div>
       </div>
     </header>
   );
 }
 
-/* ------------------------------------------------------------------ */
-/*  Layout utama                                                       */
-/* ------------------------------------------------------------------ */
 function AdminLayout() {
   const [sidebarTerbuka, setSidebarTerbuka] = useState(false);
+  const [sidebarCiut, setSidebarCiut] = useState(false);
 
   return (
-    <div className="flex min-h-dvh bg-[#F4F8FD]">
-
-      {/* ---- Sidebar Desktop (fixed, selalu terlihat lg ke atas) ---- */}
-      <div className="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:flex lg:w-64 print:hidden">
-        <Sidebar />
+    <div className="flex min-h-dvh bg-[#F5F7FB] text-[#172B4D]">
+      {/* Sidebar Desktop */}
+      <div
+        className={`hidden transition-all duration-200 lg:fixed lg:inset-y-0 lg:left-0 lg:flex print:hidden ${
+          sidebarCiut ? 'lg:w-20' : 'lg:w-64'
+        }`}
+      >
+        <Sidebar
+          ciut={sidebarCiut}
+          onToggleCiut={() => setSidebarCiut((v) => !v)}
+        />
       </div>
 
-      {/* ---- Sidebar Mobile: overlay + slide-in ---- */}
-      {sidebarTerbuka && (
+      {/* Sidebar Mobile Drawer */}
+      {sidebarTerbuka ? (
         <>
           <div
-            className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm lg:hidden print:hidden"
+            className="fixed inset-0 z-40 bg-navy-950/50 backdrop-blur-xs lg:hidden print:hidden"
             onClick={() => setSidebarTerbuka(false)}
             aria-hidden="true"
           />
@@ -262,16 +411,16 @@ function AdminLayout() {
             <Sidebar onTutup={() => setSidebarTerbuka(false)} />
           </div>
         </>
-      )}
+      ) : null}
 
-      {/* ---- Area konten utama ---- */}
-      <div className="flex flex-1 flex-col lg:pl-64 print:pl-0">
-
-        {/* Topbar */}
+      {/* Area Konten Utama */}
+      <div
+        className={`flex min-w-0 flex-1 flex-col transition-all duration-200 print:pl-0 ${
+          sidebarCiut ? 'lg:pl-20' : 'lg:pl-64'
+        }`}
+      >
         <Topbar onBukaSidebar={() => setSidebarTerbuka(true)} />
-
-        {/* Konten halaman */}
-        <main className="flex-1 p-4 md:p-6 lg:p-8 print:p-0">
+        <main className="flex-1 p-4 md:p-6 lg:p-7 print:p-0">
           <Outlet />
         </main>
       </div>

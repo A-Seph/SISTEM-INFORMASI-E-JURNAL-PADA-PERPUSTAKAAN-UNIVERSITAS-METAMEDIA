@@ -5,6 +5,7 @@ const morgan = require('morgan');
 const compression = require('compression');
 const cookieParser = require('cookie-parser');
 const appConfig = require('./config/app');
+const { coversDir } = require('./config/storage');
 const routes = require('./routes');
 const notFound = require('./middlewares/notFound');
 const errorHandler = require('./middlewares/errorHandler');
@@ -51,6 +52,7 @@ app.get('/', (req, res) => {
   });
 });
 
+app.use('/api/covers', express.static(coversDir));
 app.use('/api', apiLimiter, routes);
 
 app.use(notFound);

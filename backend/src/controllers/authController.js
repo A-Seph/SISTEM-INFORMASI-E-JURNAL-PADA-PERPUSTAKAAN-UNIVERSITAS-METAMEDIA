@@ -3,7 +3,10 @@ const appConfig = require('../config/app');
 const authService = require('../services/authService');
 const { AkunAdministrator } = require('../models');
 const asyncHandler = require('../utils/asyncHandler');
+const AppError = require('../utils/AppError');
 const { success } = require('../utils/response');
+
+const USER_COOKIE_NAME = 'ejurnal_user_token';
 
 const cookieOptions = {
   httpOnly: true,
@@ -21,6 +24,28 @@ const login = asyncHandler(async (req, res) => {
   });
 
   return success(res, akun, 'Login berhasil.');
+});
+
+const loginMahasiswa = asyncHandler(async (req, res) => {
+  const { token, user } = await authService.loginMahasiswa(req.body);
+
+  res.cookie(USER_COOKIE_NAME, token, {
+    ...cookieOptions,
+    maxAge: appConfig.cookie.maxAgeMs,
+  });
+
+  return success(res, user, 'Login mahasiswa berhasil.');
+});
+
+const loginDosen = asyncHandler(async (req, res) => {
+  const { token, user } = await authService.loginDosen(req.body);
+
+  res.cookie(USER_COOKIE_NAME, token, {
+    ...cookieOptions,
+    maxAge: appConfig.cookie.maxAgeMs,
+  });
+
+  return success(res, user, 'Login dosen berhasil.');
 });
 
 const logout = asyncHandler(async (req, res) => {
@@ -42,9 +67,39 @@ const logout = asyncHandler(async (req, res) => {
   return success(res, null, 'Logout berhasil.');
 });
 
+const logoutUser = asyncHandler(async (req, res) => {
+  res.clearCookie(USER_COOKIE_NAME, cookieOptions);
+  return success(res, null, 'Logout berhasil.');
+});
+
 const me = asyncHandler(async (req, res) => {
   const akun = await authService.getProfile(req.user.id);
   return success(res, akun, 'Profil administrator berhasil diambil.');
 });
 
-module.exports = { login, logout, me };
+const meUser = asyncHandler(async (req, res) => {
+  const token = req.cookies ? req.cookies[USER_COOKIE_NAME] : null;
+  if (!token) {
+    throw new AppError('Belum login.', 401);
+  }
+
+  let payload;
+  try {
+    payload = jwt.verify(token, appConfig.jwt.secret);
+  } catch {
+    throw new AppError('Sesi tidak valid atau telah berakhir.', 401);
+  }
+
+  const user = await authService.getUserProfile(payload.sub, payload.role);
+  return success(res, user, 'Profil pengguna berhasil diambil.');
+});
+
+module.exports = {
+  login,
+  loginMahasiswa,
+  loginDosen,
+  logout,
+  logoutUser,
+  me,
+  meUser,
+};

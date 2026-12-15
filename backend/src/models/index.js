@@ -2,6 +2,8 @@ const { sequelize, Sequelize } = require('../config/database');
 const { DataTypes } = Sequelize;
 
 const AkunAdministrator = require('./akunAdministrator')(sequelize, DataTypes);
+const Mahasiswa = require('./mahasiswa')(sequelize, DataTypes);
+const Dosen = require('./dosen')(sequelize, DataTypes);
 const Kategori = require('./kategori')(sequelize, DataTypes);
 const Jurnal = require('./jurnal')(sequelize, DataTypes);
 const DokumenJurnal = require('./dokumenJurnal')(sequelize, DataTypes);
@@ -50,6 +52,8 @@ module.exports = {
   sequelize,
   Sequelize,
   AkunAdministrator,
+  Mahasiswa,
+  Dosen,
   Kategori,
   Jurnal,
   DokumenJurnal,

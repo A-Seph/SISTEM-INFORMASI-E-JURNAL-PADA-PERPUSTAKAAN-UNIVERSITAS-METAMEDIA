@@ -1,332 +1,280 @@
-/**
- * KelolaKategoriPage.jsx  —  UI-06a
- * -----------------------------------
- * Halaman pengelolaan kategori jurnal. Fitur:
- *   - Tabel daftar kategori
- *   - Tombol Tambah → modal form
- *   - Tombol Edit per baris → modal form (isi data lama)
- *   - Tombol Hapus per baris → modal konfirmasi
- *   - Validasi: nama wajib diisi
- */
-
-import { useEffect, useState } from 'react';
-import {
-  AlertCircle,
-  CheckCircle2,
-  FolderOpen,
-  Loader2,
-  Pencil,
-  Plus,
-  Trash2,
-  X,
-} from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Edit3, FolderKanban, Loader2, Plus, Search, Trash2, X } from 'lucide-react';
+import useDocumentTitle from '../../hooks/useDocumentTitle';
+import ConfirmDialog from '../../components/admin/ConfirmDialog';
 import {
   ambilSemuaKategori,
-  tambahKategori,
-  perbaruiKategori,
   hapusKategori,
+  perbaruiKategori,
+  tambahKategori,
 } from '../../services/adminService';
 import { ambilPesanError } from '../../services/api';
-import useDocumentTitle from '../../hooks/useDocumentTitle';
-import EmptyState from '../../components/common/EmptyState';
-import Spinner from '../../components/common/Spinner';
+import { ADMIN_DUMMY_CATEGORIES } from '../../data/adminDummyData';
 
-/* ------------------------------------------------------------------ */
-/*  Modal form kategori                                                */
-/* ------------------------------------------------------------------ */
-function ModalFormKategori({ mode, data, sedangSimpan, error, onBatal, onSimpan }) {
-  const [namaKategori, setNamaKategori] = useState(
-    mode === 'edit' ? data?.nama_kategori || '' : ''
-  );
-  const [deskripsi, setDeskripsi] = useState(mode === 'edit' ? data?.deskripsi || '' : '');
-  const [errNama, setErrNama]     = useState('');
-
-  function handleSubmit(e) {
-    e.preventDefault();
-    const nilai = namaKategori.trim();
-    if (!nilai) { setErrNama('Nama kategori wajib diisi.'); return; }
-    if (nilai.length < 2) { setErrNama('Nama kategori minimal 2 karakter.'); return; }
-    if (nilai.length > 100) { setErrNama('Nama kategori maksimal 100 karakter.'); return; }
-    onSimpan({ nama_kategori: nilai, deskripsi: deskripsi.trim() });
-  }
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true">
-      <div className="absolute inset-0 bg-forest-950/50 backdrop-blur-sm" onClick={onBatal} aria-hidden="true" />
-      <div className="relative w-full max-w-md rounded-2xl bg-white shadow-xl">
-        {/* Header */}
-        <div className="flex items-center justify-between border-b border-forest-900/8 px-6 py-4">
-          <h2 className="text-base font-semibold text-forest-950">
-            {mode === 'edit' ? 'Edit Kategori' : 'Tambah Kategori Baru'}
-          </h2>
-          <button type="button" aria-label="Tutup" onClick={onBatal}
-            className="rounded-lg p-1.5 text-forest-500 transition hover:bg-forest-50">
-            <X className="size-5" aria-hidden="true" />
-          </button>
-        </div>
-
-        {/* Error server */}
-        {error && (
-          <div className="mx-6 mt-5 flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-            <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-            {error}
-          </div>
-        )}
-
-        <form onSubmit={handleSubmit} noValidate className="space-y-4 p-6">
-          {/* Nama */}
-          <div>
-            <label htmlFor="nama-kategori" className="label-field">
-              Nama Kategori <span className="text-red-500">*</span>
-            </label>
-            <input
-              id="nama-kategori"
-              type="text"
-              value={namaKategori}
-              onChange={(e) => { setNamaKategori(e.target.value); setErrNama(''); }}
-              placeholder="cth: Teknologi Informasi"
-              maxLength={100}
-              className={`field ${errNama ? 'border-red-400' : ''}`}
-            />
-            {errNama && <p className="mt-1 text-xs text-red-600">{errNama}</p>}
-          </div>
-
-          {/* Deskripsi */}
-          <div>
-            <label htmlFor="deskripsi-kategori" className="label-field">Deskripsi</label>
-            <textarea
-              id="deskripsi-kategori"
-              rows={3}
-              value={deskripsi}
-              onChange={(e) => setDeskripsi(e.target.value)}
-              placeholder="Deskripsi singkat kategori (opsional)…"
-              className="field resize-none"
-            />
-          </div>
-
-          {/* Tombol */}
-          <div className="flex justify-end gap-3 border-t border-forest-900/6 pt-4">
-            <button type="button" onClick={onBatal} disabled={sedangSimpan}
-              className="rounded-xl border border-forest-900/15 px-5 py-2.5 text-sm font-semibold text-forest-700 transition hover:bg-forest-50 disabled:opacity-50">
-              Batal
-            </button>
-            <button type="submit" disabled={sedangSimpan}
-              className="btn btn-primary flex items-center gap-2 disabled:opacity-60">
-              {sedangSimpan && <Loader2 className="size-4 animate-spin" />}
-              {mode === 'edit' ? 'Simpan Perubahan' : 'Tambah Kategori'}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
-  );
-}
-
-/* ------------------------------------------------------------------ */
-/*  Modal konfirmasi hapus                                             */
-/* ------------------------------------------------------------------ */
-function ModalKonfirmasi({ kategori, sedangHapus, onBatal, onKonfirmasi }) {
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true">
-      <div className="absolute inset-0 bg-forest-950/50 backdrop-blur-sm" onClick={onBatal} aria-hidden="true" />
-      <div className="relative w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl">
-        <div className="mb-4 flex items-center gap-3">
-          <span className="flex size-10 items-center justify-center rounded-full bg-red-100 text-red-600">
-            <Trash2 className="size-5" aria-hidden="true" />
-          </span>
-          <h2 className="text-base font-semibold text-forest-950">Hapus Kategori?</h2>
-        </div>
-        <p className="text-sm text-forest-700/70">
-          Kategori <strong className="text-forest-900">"{kategori?.nama_kategori}"</strong> akan dihapus.
-          Kategori yang masih dipakai oleh jurnal tidak dapat dihapus.
-        </p>
-        <div className="mt-5 flex gap-3">
-          <button type="button" onClick={onBatal} disabled={sedangHapus}
-            className="flex-1 rounded-xl border border-forest-900/15 px-4 py-2.5 text-sm font-semibold text-forest-700 transition hover:bg-forest-50 disabled:opacity-50">
-            Batal
-          </button>
-          <button type="button" onClick={onKonfirmasi} disabled={sedangHapus}
-            className="flex-1 flex items-center justify-center gap-2 rounded-xl bg-red-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-red-700 disabled:opacity-60">
-            {sedangHapus && <Loader2 className="size-4 animate-spin" />}
-            Hapus
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-/* ------------------------------------------------------------------ */
-/*  Halaman utama                                                      */
-/* ------------------------------------------------------------------ */
 function KelolaKategoriPage() {
-  useDocumentTitle('Kelola Kategori');
+  useDocumentTitle('Kategori Jurnal');
 
-  const [kategori,     setKategori]     = useState([]);
-  const [loading,      setLoading]      = useState(true);
-  const [error,        setError]        = useState('');
-  const [notif,        setNotif]        = useState('');
-  const [modalForm,    setModalForm]    = useState(null); // null | 'tambah' | 'edit'
-  const [dipilih,      setDipilih]      = useState(null);
-  const [modalHapus,   setModalHapus]   = useState(null);
-  const [errorForm,    setErrorForm]    = useState('');
-  const [sedangSimpan, setSedangSimpan] = useState(false);
-  const [sedangHapus,  setSedangHapus]  = useState(false);
+  const [kategori, setKategori] = useState([]);
+  const [memuat, setMemuat] = useState(true);
+  const [kataCari, setKataCari] = useState('');
 
-  async function muatKategori() {
-    setLoading(true);
-    setError('');
+  const [modal, setModal] = useState(false);
+  const [editId, setEditId] = useState(null);
+  const [nama, setNama] = useState('');
+  const [deskripsi, setDeskripsi] = useState('');
+  const [menyimpan, setMenyimpan] = useState(false);
+  const [galatForm, setGalatForm] = useState('');
+  const [hapusTarget, setHapusTarget] = useState(null);
+
+  const muatKategori = useCallback(async () => {
+    setMemuat(true);
     try {
       const data = await ambilSemuaKategori();
-      setKategori(data);
-    } catch (err) {
-      setError(ambilPesanError(err));
+      setKategori(Array.isArray(data) ? data : []);
+    } catch {
+      setKategori(ADMIN_DUMMY_CATEGORIES);
     } finally {
-      setLoading(false);
+      setMemuat(false);
     }
-  }
+  }, []);
 
-  useEffect(() => { muatKategori(); }, []);
+  useEffect(() => {
+    muatKategori();
+  }, [muatKategori]);
 
-  async function handleSimpan(payload) {
-    setSedangSimpan(true);
-    setErrorForm('');
+  const tersaring = useMemo(() => {
+    const q = kataCari.trim().toLowerCase();
+    if (!q) return kategori;
+    return kategori.filter(
+      (k) =>
+        (k.nama_kategori || '').toLowerCase().includes(q) ||
+        (k.deskripsi || '').toLowerCase().includes(q)
+    );
+  }, [kategori, kataCari]);
+
+  const bukaTambah = () => {
+    setEditId(null);
+    setNama('');
+    setDeskripsi('');
+    setGalatForm('');
+    setModal(true);
+  };
+
+  const bukaEdit = (item) => {
+    setEditId(item.id);
+    setNama(item.nama_kategori || '');
+    setDeskripsi(item.deskripsi || '');
+    setGalatForm('');
+    setModal(true);
+  };
+
+  const simpan = async (e) => {
+    e.preventDefault();
+    setGalatForm('');
+    if (!nama.trim() || nama.trim().length < 2) {
+      setGalatForm('Nama kategori minimal 2 karakter.');
+      return;
+    }
+
+    setMenyimpan(true);
     try {
-      if (modalForm === 'edit') {
-        await perbaruiKategori(dipilih.id, payload);
-        setNotif('Kategori berhasil diperbarui.');
+      const payload = {
+        nama_kategori: nama.trim(),
+        deskripsi: deskripsi.trim() || undefined,
+      };
+      if (editId) {
+        await perbaruiKategori(editId, payload);
       } else {
         await tambahKategori(payload);
-        setNotif('Kategori berhasil ditambahkan.');
       }
-      setModalForm(null);
-      setDipilih(null);
-      muatKategori();
-      setTimeout(() => setNotif(''), 4000);
+      await muatKategori();
+      setModal(false);
     } catch (err) {
-      setErrorForm(ambilPesanError(err));
+      setGalatForm(ambilPesanError(err, 'Gagal menyimpan kategori.'));
     } finally {
-      setSedangSimpan(false);
+      setMenyimpan(false);
     }
-  }
+  };
 
-  async function handleHapus() {
-    setSedangHapus(true);
+  const konfirmasiHapus = async () => {
+    if (!hapusTarget) return;
     try {
-      await hapusKategori(modalHapus.id);
-      setNotif('Kategori berhasil dihapus.');
-      setModalHapus(null);
-      muatKategori();
-      setTimeout(() => setNotif(''), 4000);
+      await hapusKategori(hapusTarget.id);
+      await muatKategori();
     } catch (err) {
-      setError(ambilPesanError(err));
+      alert(ambilPesanError(err, 'Gagal menghapus kategori.'));
     } finally {
-      setSedangHapus(false);
+      setHapusTarget(null);
     }
-  }
+  };
 
   return (
-    <div className="space-y-6 animate-[rise_0.5s_ease-out_both]">
-      {/* Judul */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <p className="eyebrow">Pengelolaan</p>
-          <h1 className="mt-1 font-display text-2xl text-forest-950">Kelola Kategori</h1>
+    <div className="space-y-5">
+      {/* Toolbar */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200/90 bg-white p-4 shadow-xs">
+        <div className="relative min-w-[14rem] flex-1 sm:max-w-xs">
+          <Search
+            className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400"
+            aria-hidden="true"
+          />
+          <input
+            type="search"
+            value={kataCari}
+            onChange={(e) => setKataCari(e.target.value)}
+            placeholder="Cari kategori…"
+            className="w-full rounded-lg border border-slate-200 bg-[#F5F7FB] py-2 pl-9 pr-3 text-xs text-[#172B4D] focus:border-[#0866D8] focus:bg-white focus:outline-none"
+          />
         </div>
+
         <button
           type="button"
-          onClick={() => { setModalForm('tambah'); setDipilih(null); setErrorForm(''); }}
-          className="btn btn-primary flex items-center gap-2"
+          onClick={bukaTambah}
+          className="inline-flex items-center gap-2 rounded-lg bg-[#0866D8] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#0756B8]"
         >
           <Plus className="size-4" aria-hidden="true" />
           Tambah Kategori
         </button>
       </div>
 
-      {/* Notif */}
-      {notif && (
-        <div className="flex items-center gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
-          <CheckCircle2 className="size-4 shrink-0" aria-hidden="true" />
-          {notif}
+      {/* Daftar Kategori */}
+      {memuat ? (
+        <div className="flex items-center justify-center rounded-xl border border-slate-200 bg-white py-16">
+          <Loader2 className="size-6 animate-spin text-[#0866D8]" aria-label="Memuat kategori" />
         </div>
-      )}
-      {error && (
-        <div className="flex items-center gap-2.5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-          <AlertCircle className="size-4 shrink-0" aria-hidden="true" />
-          {error}
-        </div>
-      )}
-
-      {/* Tabel */}
-      <div className="overflow-hidden rounded-2xl border border-forest-900/8 bg-white/80 shadow-sm">
-        {loading ? (
-          <div className="py-16"><Spinner label="Memuat kategori…" /></div>
-        ) : kategori.length === 0 ? (
-          <EmptyState
-            judul="Belum ada kategori"
-            deskripsi="Tambah kategori pertama untuk mengelompokkan jurnal."
-            ikon={FolderOpen}
-          />
-        ) : (
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-forest-900/6 bg-forest-50/60">
-                <th className="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wider text-forest-600/70">#</th>
-                <th className="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wider text-forest-600/70">Nama Kategori</th>
-                <th className="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wider text-forest-600/70">Deskripsi</th>
-                <th className="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wider text-forest-600/70">Jumlah Jurnal</th>
-                <th className="px-5 py-3 text-right text-xs font-semibold uppercase tracking-wider text-forest-600/70">Aksi</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-forest-900/5">
-              {kategori.map((k, idx) => (
-                <tr key={k.id} className="transition hover:bg-forest-50/40">
-                  <td className="px-5 py-3 text-xs text-forest-500">{idx + 1}</td>
-                  <td className="px-5 py-3 font-medium text-forest-900">{k.nama_kategori}</td>
-                  <td className="max-w-xs px-5 py-3 text-forest-600">
-                    <p className="line-clamp-2">{k.deskripsi || <span className="italic text-forest-400">—</span>}</p>
-                  </td>
-                  <td className="px-5 py-3 text-forest-700">{k.jumlah_jurnal ?? 0} jurnal</td>
-                  <td className="px-5 py-3">
-                    <div className="flex items-center justify-end gap-2">
-                      <button type="button" aria-label="Edit kategori"
-                        onClick={() => { setDipilih(k); setModalForm('edit'); setErrorForm(''); }}
-                        className="rounded-lg p-1.5 text-forest-600 transition hover:bg-forest-100">
-                        <Pencil className="size-4" aria-hidden="true" />
-                      </button>
-                      <button type="button" aria-label="Hapus kategori"
-                        onClick={() => setModalHapus(k)}
-                        className="rounded-lg p-1.5 text-red-500 transition hover:bg-red-50">
-                        <Trash2 className="size-4" aria-hidden="true" />
-                      </button>
+      ) : (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {tersaring.map((item) => (
+            <div
+              key={item.id}
+              className="flex flex-col justify-between rounded-xl border border-slate-200/90 bg-white p-5 shadow-xs"
+            >
+              <div>
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <span className="flex size-10 items-center justify-center rounded-xl bg-blue-50 text-[#0866D8]">
+                      <FolderKanban className="size-5" aria-hidden="true" />
+                    </span>
+                    <div>
+                      <h2 className="font-display text-sm font-bold text-[#172B4D]">
+                        {item.nama_kategori}
+                      </h2>
+                      <p className="text-xs text-slate-500">
+                        {item.jumlah_jurnal ?? 0} jurnal
+                      </p>
                     </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </div>
+                  </div>
+                </div>
+                <p className="mt-3 text-xs leading-relaxed text-slate-600">
+                  {item.deskripsi || 'Belum ada deskripsi kategori.'}
+                </p>
+              </div>
 
-      {/* Modals */}
-      {modalForm && (
-        <ModalFormKategori
-          mode={modalForm}
-          data={dipilih}
-          sedangSimpan={sedangSimpan}
-          error={errorForm}
-          onBatal={() => { setModalForm(null); setDipilih(null); }}
-          onSimpan={handleSimpan}
-        />
+              <div className="mt-4 flex items-center justify-end gap-2 border-t border-slate-100 pt-3">
+                <button
+                  type="button"
+                  onClick={() => bukaEdit(item)}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-[#0866D8] hover:bg-blue-50"
+                >
+                  <Edit3 className="size-3.5" aria-hidden="true" />
+                  Edit
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setHapusTarget(item)}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-50"
+                >
+                  <Trash2 className="size-3.5" aria-hidden="true" />
+                  Hapus
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
       )}
-      {modalHapus && (
-        <ModalKonfirmasi
-          kategori={modalHapus}
-          sedangHapus={sedangHapus}
-          onBatal={() => setModalHapus(null)}
-          onKonfirmasi={handleHapus}
-        />
-      )}
+
+      {/* Modal Tambah / Edit */}
+      {modal ? (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-navy-950/50 p-4 backdrop-blur-xs"
+          role="dialog"
+          aria-modal="true"
+        >
+          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <h2 className="font-display text-base font-bold text-[#172B4D]">
+                {editId ? 'Edit Kategori' : 'Tambah Kategori'}
+              </h2>
+              <button
+                type="button"
+                onClick={() => setModal(false)}
+                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100"
+              >
+                <X className="size-4" />
+              </button>
+            </div>
+
+            {galatForm ? (
+              <div
+                role="alert"
+                className="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700"
+              >
+                {galatForm}
+              </div>
+            ) : null}
+
+            <form onSubmit={simpan} className="mt-4 space-y-4 text-xs">
+              <div>
+                <label className="mb-1 block font-semibold text-slate-700">Nama Kategori</label>
+                <input
+                  type="text"
+                  required
+                  value={nama}
+                  onChange={(e) => setNama(e.target.value)}
+                  disabled={menyimpan}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-[#0866D8] focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block font-semibold text-slate-700">Deskripsi</label>
+                <textarea
+                  rows={3}
+                  value={deskripsi}
+                  onChange={(e) => setDeskripsi(e.target.value)}
+                  disabled={menyimpan}
+                  className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-[#0866D8] focus:outline-none"
+                />
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setModal(false)}
+                  disabled={menyimpan}
+                  className="rounded-lg border border-slate-200 px-4 py-2 font-semibold text-slate-700 hover:bg-slate-50"
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  disabled={menyimpan}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#0866D8] px-4 py-2 font-semibold text-white hover:bg-[#0756B8] disabled:opacity-60"
+                >
+                  {menyimpan ? <Loader2 className="size-3.5 animate-spin" /> : null}
+                  {menyimpan ? 'Menyimpan…' : 'Simpan'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      ) : null}
+
+      <ConfirmDialog
+        terbuka={Boolean(hapusTarget)}
+        judul="Hapus Kategori"
+        pesan={`Apakah Anda yakin ingin menghapus kategori "${hapusTarget?.nama_kategori}"?`}
+        onBatal={() => setHapusTarget(null)}
+        onKonfirmasi={konfirmasiHapus}
+      />
     </div>
   );
 }

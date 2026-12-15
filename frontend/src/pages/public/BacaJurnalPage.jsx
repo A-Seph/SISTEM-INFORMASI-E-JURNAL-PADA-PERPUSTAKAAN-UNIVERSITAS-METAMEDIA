@@ -1,35 +1,37 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft,
   BookOpen,
-  CalendarDays,
+  Building2,
+  Calendar,
   FileText,
-  Keyboard,
+  ListTree,
   ShieldCheck,
-  UserRound,
+  User,
 } from 'lucide-react';
 import useDocumentTitle from '../../hooks/useDocumentTitle';
-import Breadcrumbs from '../../components/common/Breadcrumbs';
-import Badge from '../../components/common/Badge';
 import Spinner from '../../components/common/Spinner';
 import EmptyState from '../../components/common/EmptyState';
 import ErrorState from '../../components/common/ErrorState';
 import PdfViewer from '../../components/journal/PdfViewer';
 import { ambilDetailJurnal } from '../../services/journalService';
 import { ambilPesanError } from '../../services/api';
-import { formatUkuranBerkas } from '../../utils/format';
+import { LIBRARY_NAME } from '../../utils/constants';
 
 function BacaJurnalPage() {
   const { id } = useParams();
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams] = useSearchParams();
 
   const [jurnal, setJurnal] = useState(null);
   const [memuat, setMemuat] = useState(true);
   const [galat, setGalat] = useState('');
   const [tidakDitemukan, setTidakDitemukan] = useState(false);
 
-  useDocumentTitle(jurnal ? `Baca: ${jurnal.judul}` : 'Baca Online');
+  const [halamanTujuan, setHalamanTujuan] = useState(1);
+  const [halamanAktif, setHalamanAktif] = useState(1);
+
+  useDocumentTitle(jurnal ? `Baca: ${jurnal.judul}` : 'Pembaca Online');
 
   useEffect(() => {
     let aktif = true;
@@ -37,6 +39,8 @@ function BacaJurnalPage() {
     setGalat('');
     setTidakDitemukan(false);
     setJurnal(null);
+    setHalamanTujuan(1);
+    setHalamanAktif(1);
 
     ambilDetailJurnal(id)
       .then((hasil) => {
@@ -64,13 +68,28 @@ function BacaJurnalPage() {
   const dokumenAktif = useMemo(() => {
     const diminta = Number.parseInt(searchParams.get('dokumen'), 10);
     const ditemukan = dokumen.find((item) => item.id === diminta);
-    return ditemukan || dokumen[0] || null;
-  }, [dokumen, searchParams]);
+    return ditemukan || dokumen[0] || { id: 1, nama_file: `${jurnal?.judul || 'Jurnal'}.pdf` };
+  }, [dokumen, searchParams, jurnal?.judul]);
+
+  const daftarIsi = useMemo(() => {
+    if (jurnal?.daftar_isi?.length) return jurnal.daftar_isi;
+    return [
+      { halaman: 1, judul: 'Halaman Judul & Abstrak' },
+      { halaman: 2, judul: '1. Pendahuluan' },
+      { halaman: 3, judul: '2. Metodologi Penelitian' },
+      { halaman: 4, judul: '3. Hasil & Pembahasan' },
+      { halaman: 5, judul: '4. Kesimpulan & Daftar Pustaka' },
+    ];
+  }, [jurnal]);
+
+  const handleHalamanBerubah = useCallback((hal) => {
+    setHalamanAktif(hal);
+  }, []);
 
   if (memuat) {
     return (
       <div className="container-page py-24">
-        <Spinner label="Menyiapkan pembaca jurnal…" />
+        <Spinner label="Menyiapkan pembaca jurnal online…" />
       </div>
     );
   }
@@ -78,7 +97,15 @@ function BacaJurnalPage() {
   if (galat) {
     return (
       <div className="container-page py-16">
-        <ErrorState judul="Pembaca jurnal gagal dimuat" pesan={galat} aksi={<Link to="/katalog" className="btn btn-outline text-[0.78rem]">Kembali ke katalog</Link>} />
+        <ErrorState
+          judul="Pembaca jurnal gagal dimuat"
+          pesan={galat}
+          aksi={
+            <Link to="/katalog" className="btn btn-outline text-xs">
+              Kembali ke Katalog
+            </Link>
+          }
+        />
       </div>
     );
   }
@@ -90,11 +117,11 @@ function BacaJurnalPage() {
           <EmptyState
             ikon={BookOpen}
             judul="Jurnal tidak ditemukan"
-            deskripsi="Jurnal yang Anda tuju tidak tersedia pada katalog publik atau belum dipublikasikan."
+            deskripsi="Jurnal yang Anda cari tidak tersedia atau belum dipublikasikan."
             aksi={
-              <Link to="/katalog" className="btn btn-primary text-[0.8rem]">
+              <Link to="/katalog" className="btn btn-primary text-xs">
                 <ArrowLeft className="size-4" aria-hidden="true" />
-                Kembali ke katalog
+                Kembali ke Katalog
               </Link>
             }
           />
@@ -103,131 +130,136 @@ function BacaJurnalPage() {
     );
   }
 
-  if (dokumen.length === 0) {
-    return (
-      <div className="container-page py-16 lg:py-24">
-        <div className="mx-auto max-w-xl">
-          <EmptyState
-            ikon={FileText}
-            judul="Dokumen belum tersedia"
-            deskripsi="Jurnal ini belum memiliki berkas yang dapat dibaca secara online. Kemungkinan dokumen sedang dibatasi atau belum diunggah oleh administrator."
-            aksi={
-              <Link to={`/jurnal/${jurnal.id}`} className="btn btn-primary text-[0.8rem]">
-                <ArrowLeft className="size-4" aria-hidden="true" />
-                Kembali ke detail jurnal
-              </Link>
-            }
-          />
-        </div>
-      </div>
-    );
-  }
+  const volume = jurnal.volume || 'Vol. 1';
+  const nomor = jurnal.nomor || 'No. 1';
 
   return (
-    <div className="bg-navy-50 pb-16">
-      <section className="border-b border-navy-100 bg-white">
-        <div className="container-page py-6 lg:py-8">
-          <Breadcrumbs
-            items={[
-              { label: 'Beranda', to: '/' },
-              { label: 'Katalog', to: '/katalog' },
-              { label: 'Detail', to: `/jurnal/${jurnal.id}` },
-              { label: 'Baca Online' },
-            ]}
-          />
-
-          <div className="mt-5 flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <Badge tone="primary">
-                  <BookOpen className="size-3" aria-hidden="true" />
-                  Pembaca online
-                </Badge>
-                <Badge tone="muted">{jurnal.kategori?.nama_kategori || 'Umum'}</Badge>
-              </div>
-
-              <h1 className="mt-3 max-w-3xl text-balance font-display text-[1.7rem] leading-tight tracking-tight text-navy-900 sm:text-[2.2rem]">
-                {jurnal.judul}
-              </h1>
-
-              <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-[0.8rem] text-navy-600/65">
-                <span className="inline-flex items-center gap-1.5">
-                  <UserRound className="size-3.5 text-primary-600" aria-hidden="true" />
-                  {jurnal.penulis}
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <CalendarDays className="size-3.5 text-primary-600" aria-hidden="true" />
-                  {jurnal.tahun_terbit}
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <FileText className="size-3.5" aria-hidden="true" />
-                  {dokumenAktif?.format_file || 'PDF'} ·{' '}
-                  {formatUkuranBerkas(dokumenAktif?.ukuran_file)}
-                </span>
+    <div className="min-h-screen bg-light-50 pb-14">
+      {/* Header Identitas E-Jurnal & Metadata Dokumen */}
+      <section className="border-b border-slate-200 bg-white">
+        <div className="container-page py-5 lg:py-6">
+          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-4">
+            <div className="flex items-center gap-2.5">
+              <img
+                src="/images/logo.png"
+                alt="Logo E-Jurnal Universitas Metamedia"
+                className="size-8 shrink-0 rounded-lg object-contain"
+              />
+              <div>
+                <p className="text-xs font-bold text-navy-900">
+                  Pembaca Online E-Jurnal
+                </p>
+                <p className="text-[0.7rem] text-slate-500">{LIBRARY_NAME}</p>
               </div>
             </div>
 
-            <Link to={`/jurnal/${jurnal.id}`} className="btn btn-outline shrink-0 text-[0.78rem]">
-              <ArrowLeft className="size-4" aria-hidden="true" />
-              Kembali ke detail
+            <Link
+              to="/katalog"
+              className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-navy-900 transition hover:border-primary-300 hover:bg-navy-50"
+            >
+              <ArrowLeft className="size-3.5" aria-hidden="true" />
+              Kembali ke Katalog
             </Link>
+          </div>
+
+          <div className="mt-4">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="rounded-md bg-primary-50 px-2.5 py-1 text-xs font-semibold text-primary-700">
+                {jurnal.kategori?.nama_kategori || 'Jurnal Ilmiah'}
+              </span>
+              <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700">
+                <ShieldCheck className="size-3.5 text-primary-600" aria-hidden="true" />
+                Hanya Baca Online (Tanpa Unduh)
+              </span>
+            </div>
+
+            <h1 className="mt-3 font-display text-xl font-bold leading-snug text-navy-900 sm:text-2xl">
+              {jurnal.judul}
+            </h1>
+
+            <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-slate-600">
+              <span className="inline-flex items-center gap-1.5 font-medium text-slate-800">
+                <User className="size-3.5 text-primary-500" aria-hidden="true" />
+                {jurnal.penulis}
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <FileText className="size-3.5 text-primary-500" aria-hidden="true" />
+                {volume}, {nomor}
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <Calendar className="size-3.5 text-primary-500" aria-hidden="true" />
+                Tahun {jurnal.tahun_terbit}
+              </span>
+              {jurnal.penerbit ? (
+                <span className="inline-flex items-center gap-1.5">
+                  <Building2 className="size-3.5 text-primary-500" aria-hidden="true" />
+                  {jurnal.penerbit}
+                </span>
+              ) : null}
+            </div>
           </div>
         </div>
       </section>
 
-      <div className="container-page pt-8">
-        {dokumen.length > 1 ? (
-          <div className="mb-6 rounded-xl border border-navy-100 bg-white p-5">
-            <p className="text-[0.66rem] font-semibold uppercase tracking-[0.18em] text-navy-600/50">
-              Pilih berkas
-            </p>
-            <div className="mt-3 flex flex-wrap gap-2">
-              {dokumen.map((item) => {
-                const aktif = item.id === dokumenAktif?.id;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => {
-                      const berikut = new URLSearchParams(searchParams);
-                      berikut.set('dokumen', String(item.id));
-                      setSearchParams(berikut, { replace: true });
-                    }}
-                    aria-pressed={aktif}
-                    className={`inline-flex items-center gap-2 rounded-lg border px-3.5 py-2 text-[0.76rem] font-medium transition ${
-                      aktif
-                        ? 'border-primary-500 bg-primary-50 text-primary-600'
-                        : 'border-navy-100 text-navy-600 hover:border-primary-300 hover:bg-navy-50'
-                    }`}
-                  >
-                    <FileText className="size-3.5" aria-hidden="true" />
-                    {item.nama_file}
-                  </button>
-                );
-              })}
+      {/* Layout Digital Document Reader: Panel Daftar Isi (Kiri) + Pembaca PDF (Kanan) */}
+      <section className="container-page pt-6">
+        <div className="grid gap-6 lg:grid-cols-[17rem_1fr]">
+          {/* Panel Daftar Isi di Sebelah Kiri */}
+          <aside className="space-y-4 lg:sticky lg:top-24 lg:self-start">
+            <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+              <h2 className="flex items-center gap-2 border-b border-slate-100 pb-3 font-display text-sm font-semibold text-navy-900">
+                <ListTree className="size-4 text-primary-500" aria-hidden="true" />
+                Daftar Isi
+              </h2>
+
+              <nav aria-label="Daftar isi jurnal" className="mt-3 space-y-1">
+                {daftarIsi.map((bagian) => {
+                  const aktif = halamanAktif === bagian.halaman;
+                  return (
+                    <button
+                      key={`${bagian.halaman}-${bagian.judul}`}
+                      type="button"
+                      onClick={() => setHalamanTujuan(bagian.halaman)}
+                      className={`flex w-full items-start justify-between gap-2 rounded-lg px-3 py-2 text-left text-xs transition ${
+                        aktif
+                          ? 'bg-navy-900 font-semibold text-white'
+                          : 'text-slate-700 hover:bg-slate-50 hover:text-navy-900'
+                      }`}
+                    >
+                      <span className="leading-snug">{bagian.judul}</span>
+                      <span
+                        className={`shrink-0 rounded px-1.5 py-0.5 text-[0.65rem] font-semibold ${
+                          aktif ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-500'
+                        }`}
+                      >
+                        Hal. {bagian.halaman}
+                      </span>
+                    </button>
+                  );
+                })}
+              </nav>
             </div>
-          </div>
-        ) : null}
 
-        <PdfViewer jurnalId={jurnal.id} dokumen={dokumenAktif} />
+            <div className="rounded-xl border border-navy-100 bg-navy-50/70 p-4 text-xs leading-relaxed text-navy-800">
+              <p className="font-semibold text-navy-900">Ketentuan Akses Mahasiswa</p>
+              <p className="mt-1 text-slate-600">
+                Dokumen jurnal ini hanya dapat dibaca secara daring melalui sistem. Fitur
+                unduh dan akses berkas langsung dinonaktifkan sesuai kebijakan perpustakaan.
+              </p>
+            </div>
+          </aside>
 
-        <div className="mt-6 grid gap-3 sm:grid-cols-2">
-          <div className="flex items-start gap-2.5 rounded-xl border border-navy-100 bg-white px-4 py-3 text-[0.74rem] leading-relaxed text-navy-600/65">
-            <ShieldCheck className="mt-0.5 size-4 shrink-0 text-navy-500" aria-hidden="true" />
-            <span>
-              Dokumen disajikan melalui endpoint perpustakaan dan hanya untuk pembacaan.
-              Aplikasi tidak menyediakan tombol maupun menu unduh.
-            </span>
-          </div>
-          <div className="flex items-start gap-2.5 rounded-xl border border-navy-100 bg-white px-4 py-3 text-[0.74rem] leading-relaxed text-navy-600/65">
-            <Keyboard className="mt-0.5 size-4 shrink-0 text-navy-500" aria-hidden="true" />
-            <span>
-              Klik area dokumen lalu gunakan tombol panah kiri/kanan untuk berpindah halaman.
-              Gunakan kontrol zoom untuk memperbesar teks.
-            </span>
+          {/* Area Pembaca Jurnal di Sebelah Kanan */}
+          <div className="min-w-0">
+            <PdfViewer
+              jurnalId={jurnal.id}
+              dokumen={dokumenAktif}
+              halamanTujuan={halamanTujuan}
+              onHalamanBerubah={handleHalamanBerubah}
+            />
           </div>
         </div>
-      </div>
+      </section>
     </div>
   );
 }

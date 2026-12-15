@@ -29,7 +29,7 @@
  */
 
 import { lazy, Suspense } from 'react';
-import { Navigate, Outlet, Route, Routes } from 'react-router-dom';
+import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
 import PublicLayout from '../layouts/PublicLayout';
 import AdminLayout from '../layouts/AdminLayout';
@@ -40,21 +40,45 @@ import HomePage          from '../pages/public/HomePage';
 import KatalogPage       from '../pages/public/KatalogPage';
 import DetailJurnalPage  from '../pages/public/DetailJurnalPage';
 import NotFoundPage      from '../pages/public/NotFoundPage';
+import LoginPage         from '../pages/auth/LoginPage';
 import LoginAdminPage    from '../pages/auth/LoginAdminPage';
 
 /* ---- Halaman admin (eager — relatif kecil) ---- */
 import DashboardPage      from '../pages/admin/DashboardPage';
 import KelolaJurnalPage   from '../pages/admin/KelolaJurnalPage';
 import KelolaKategoriPage from '../pages/admin/KelolaKategoriPage';
-import KelolaDokumenPage  from '../pages/admin/KelolaDokumenPage';
-import KelolaAkunPage     from '../pages/admin/KelolaAkunPage';
+import KelolaPenggunaPage from '../pages/admin/KelolaPenggunaPage';
+import KelolaPenulisPage  from '../pages/admin/KelolaPenulisPage';
 import LaporanPage        from '../pages/admin/LaporanPage';
+import PengaturanPage     from '../pages/admin/PengaturanPage';
 
 /* ---- Halaman baca jurnal (lazy — PDF.js besar) ---- */
 const BacaJurnalPage = lazy(() => import('../pages/public/BacaJurnalPage'));
 
 /* ------------------------------------------------------------------ */
-/*  ProtectedRoute                                                     */
+/*  ProtectedPublicRoute (Mahasiswa / Dosen / Admin)                   */
+/* ------------------------------------------------------------------ */
+function ProtectedPublicRoute() {
+  const { user, admin, loading } = useAuth();
+  const location = useLocation();
+
+  if (loading) {
+    return (
+      <div className="flex min-h-dvh items-center justify-center bg-light-50">
+        <Loader2 className="size-7 animate-spin text-primary-500" aria-label="Memeriksa sesi…" />
+      </div>
+    );
+  }
+
+  if (!user && !admin) {
+    return <Navigate to="/login" state={{ from: location }} replace />;
+  }
+
+  return <Outlet />;
+}
+
+/* ------------------------------------------------------------------ */
+/*  ProtectedRoute (Admin)                                             */
 /* ------------------------------------------------------------------ */
 function ProtectedRoute() {
   const { admin, loading } = useAuth();
@@ -95,28 +119,34 @@ function AppRoutes() {
   return (
     <Suspense fallback={<FallbackLoading />}>
       <Routes>
-        {/* ---- Rute Publik ---- */}
-        <Route element={<PublicLayout />}>
-          <Route path="/"              element={<HomePage />} />
-          <Route path="/katalog"       element={<KatalogPage />} />
-          <Route path="/jurnal/:id"    element={<DetailJurnalPage />} />
-          <Route path="/jurnal/:id/baca" element={<BacaJurnalPage />} />
-          <Route path="*"              element={<NotFoundPage />} />
-        </Route>
+        {/* ---- Halaman Login Mahasiswa & Dosen ---- */}
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/login-admin" element={<LoginAdminPage />} />
 
-        {/* ---- Halaman Login (tanpa layout publik) ---- */}
-        <Route path="/login" element={<LoginAdminPage />} />
+        {/* ---- Rute Publik E-Jurnal (Wajib Login Mahasiswa/Dosen) ---- */}
+        <Route element={<ProtectedPublicRoute />}>
+          <Route element={<PublicLayout />}>
+            <Route path="/"              element={<HomePage />} />
+            <Route path="/katalog"       element={<KatalogPage />} />
+            <Route path="/jurnal/:id"    element={<DetailJurnalPage />} />
+            <Route path="/jurnal/:id/baca" element={<BacaJurnalPage />} />
+            <Route path="*"              element={<NotFoundPage />} />
+          </Route>
+        </Route>
 
         {/* ---- Rute Admin (dilindungi) ---- */}
         <Route element={<ProtectedRoute />}>
           <Route element={<AdminLayout />}>
-            <Route path="/admin"           element={<Navigate to="/admin/dashboard" replace />} />
-            <Route path="/admin/dashboard" element={<DashboardPage />} />
-            <Route path="/admin/jurnal"    element={<KelolaJurnalPage />} />
-            <Route path="/admin/kategori"  element={<KelolaKategoriPage />} />
-            <Route path="/admin/dokumen"   element={<KelolaDokumenPage />} />
-            <Route path="/admin/akun"      element={<KelolaAkunPage />} />
-            <Route path="/admin/laporan"   element={<LaporanPage />} />
+            <Route path="/admin"            element={<Navigate to="/admin/dashboard" replace />} />
+            <Route path="/admin/dashboard"  element={<DashboardPage />} />
+            <Route path="/admin/jurnal"     element={<KelolaJurnalPage />} />
+            <Route path="/admin/kategori"   element={<KelolaKategoriPage />} />
+            <Route path="/admin/pengguna"   element={<KelolaPenggunaPage />} />
+            <Route path="/admin/penulis"    element={<KelolaPenulisPage />} />
+            <Route path="/admin/laporan"    element={<LaporanPage />} />
+            <Route path="/admin/pengaturan" element={<PengaturanPage />} />
+            <Route path="/admin/akun"       element={<Navigate to="/admin/pengguna" replace />} />
+            <Route path="/admin/dokumen"    element={<Navigate to="/admin/jurnal" replace />} />
           </Route>
         </Route>
       </Routes>

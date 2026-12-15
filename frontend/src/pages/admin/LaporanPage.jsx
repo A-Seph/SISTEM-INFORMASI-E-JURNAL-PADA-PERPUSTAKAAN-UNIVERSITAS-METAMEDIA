@@ -1,270 +1,228 @@
-/**
- * LaporanPage.jsx  —  UI-07
- * --------------------------
- * Halaman laporan koleksi jurnal. Fitur:
- *   - Filter berdasarkan kategori dan/atau tahun terbit
- *   - Tabel daftar koleksi jurnal sesuai filter
- *   - Ringkasan jumlah koleksi (total, dipublikasikan, draft)
- *   - Tombol Cetak Laporan (window.print()) dengan tampilan ramah cetak
- *     (kelas .no-print + aturan @media print pada src/styles/index.css)
- *
- * Kontrak backend:
- *   GET /api/admin/reports/journals?kategori=&tahun=
- *   → { data: { ringkasan, filter, dibuat_pada, jurnal }, meta }
- */
-
-import { useEffect, useState } from 'react';
-import { Filter, Printer, AlertCircle, BookOpen, Loader2 } from 'lucide-react';
-import { ambilDataLaporan, ambilSemuaKategori } from '../../services/adminService';
-import { ambilPesanError } from '../../services/api';
-import { formatTanggal } from '../../utils/format';
+import { useMemo, useState } from 'react';
+import { BookOpen, Calendar, Printer, Users } from 'lucide-react';
+import {
+  Area,
+  AreaChart,
+  Bar,
+  BarChart,
+  CartesianGrid,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
 import useDocumentTitle from '../../hooks/useDocumentTitle';
-import EmptyState from '../../components/common/EmptyState';
-import Spinner from '../../components/common/Spinner';
-import { UNIVERSITY_NAME, LIBRARY_NAME } from '../../utils/constants';
+import {
+  ADMIN_DUMMY_CATEGORIES,
+  ADMIN_DUMMY_JOURNALS,
+  JURNAL_PER_BULAN,
+  STATISTIK_AKTIVITAS_PENGGUNA,
+} from '../../data/adminDummyData';
+import { LIBRARY_NAME } from '../../utils/constants';
 
-/* ------------------------------------------------------------------ */
-/*  Rentang tahun untuk dropdown filter                                */
-/* ------------------------------------------------------------------ */
-const TAHUN_SEKARANG = new Date().getFullYear();
-const OPSI_TAHUN = Array.from(
-  { length: TAHUN_SEKARANG - 1990 + 1 },
-  (_, i) => TAHUN_SEKARANG - i
-);
-
-/* ------------------------------------------------------------------ */
-/*  Halaman                                                            */
-/* ------------------------------------------------------------------ */
 function LaporanPage() {
-  useDocumentTitle('Laporan Koleksi Jurnal');
+  useDocumentTitle('Laporan Koleksi');
 
-  const [kategori,     setKategori]     = useState([]);
-  const [data,         setData]         = useState([]);
-  const [ringkasan,    setRingkasan]    = useState(null);
-  const [meta,         setMeta]         = useState(null);
-  const [loading,      setLoading]      = useState(true);
-  const [sudahMuat,    setSudahMuat]    = useState(false);
-  const [error,        setError]        = useState('');
-  const [filKategori,  setFilKategori]  = useState('');
-  const [filTahun,     setFilTahun]     = useState('');
+  const [tahunMulai, setTahunMulai] = useState('2022');
+  const [tahunAkhir, setTahunAkhir] = useState('2026');
 
-  /* Muat daftar kategori untuk dropdown */
-  useEffect(() => {
-    ambilSemuaKategori().then(setKategori).catch(() => {});
-  }, []);
+  const jurnalPeriode = useMemo(() => {
+    const mulai = Number(tahunMulai);
+    const akhir = Number(tahunAkhir);
+    return ADMIN_DUMMY_JOURNALS.filter(
+      (j) => j.tahun_terbit >= mulai && j.tahun_terbit <= akhir
+    );
+  }, [tahunMulai, tahunAkhir]);
 
-  async function muatLaporan() {
-    setLoading(true);
-    setError('');
-    try {
-      const hasil = await ambilDataLaporan({
-        ...(filKategori && { kategori: filKategori }),
-        ...(filTahun && { tahun: filTahun }),
-      });
-      setData(hasil.jurnal ?? []);
-      setRingkasan(hasil.ringkasan ?? null);
-      setMeta(hasil.meta ?? null);
-      setSudahMuat(true);
-    } catch (err) {
-      setError(ambilPesanError(err));
-      setSudahMuat(false);
-    } finally {
-      setLoading(false);
-    }
-  }
+  const perKategori = useMemo(() => {
+    return ADMIN_DUMMY_CATEGORIES.map((k) => ({
+      kategori: k.nama_kategori,
+      jumlah: jurnalPeriode.filter((j) => j.kategori?.nama_kategori === k.nama_kategori).length,
+    }));
+  }, [jurnalPeriode]);
 
-  /* Tampilkan seluruh koleksi saat halaman pertama dibuka */
-  useEffect(() => { muatLaporan(); }, []);
-
-  function handleCetak() {
-    window.print();
-  }
-
-  /* Label filter untuk header laporan */
-  const labelKategori = filKategori
-    ? kategori.find((k) => String(k.id) === String(filKategori))?.nama_kategori || ''
-    : 'Semua Kategori';
-  const labelTahun = filTahun || 'Semua Tahun';
-  const tanggalCetak = new Date().toLocaleDateString('id-ID', {
-    day: 'numeric', month: 'long', year: 'numeric',
-  });
-
-  const totalData = meta?.total ?? data.length;
+  const perTahun = useMemo(() => {
+    const map = {};
+    jurnalPeriode.forEach((j) => {
+      map[j.tahun_terbit] = (map[j.tahun_terbit] || 0) + 1;
+    });
+    return Object.entries(map)
+      .sort(([a], [b]) => Number(a) - Number(b))
+      .map(([tahun, jumlah]) => ({ tahun, jumlah }));
+  }, [jurnalPeriode]);
 
   return (
-    <div className="space-y-6 animate-[rise_0.5s_ease-out_both]">
-      {/* Judul & tombol cetak */}
-      <div className="no-print flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <p className="eyebrow">Laporan</p>
-          <h1 className="mt-1 font-display text-2xl text-forest-950">Laporan Koleksi Jurnal</h1>
-          <p className="mt-1 text-sm text-forest-600/60">
-            Filter data lalu klik "Cetak Laporan" untuk mencetak atau menyimpan sebagai PDF.
-          </p>
-        </div>
-        {sudahMuat && data.length > 0 && (
-          <button
-            type="button"
-            onClick={handleCetak}
-            className="btn btn-primary flex items-center gap-2"
+    <div className="space-y-6">
+      {/* Filter Periode & Cetak */}
+      <div className="no-print flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200/90 bg-white p-4 shadow-xs">
+        <div className="flex flex-wrap items-center gap-3 text-xs">
+          <span className="flex items-center gap-1.5 font-semibold text-[#172B4D]">
+            <Calendar className="size-4 text-[#0866D8]" aria-hidden="true" />
+            Periode Tahun:
+          </span>
+          <select
+            value={tahunMulai}
+            onChange={(e) => setTahunMulai(e.target.value)}
+            aria-label="Tahun mulai"
+            className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-medium text-[#172B4D] focus:border-[#0866D8] focus:outline-none"
           >
-            <Printer className="size-4" aria-hidden="true" />
-            Cetak Laporan
-          </button>
-        )}
+            {['2022', '2023', '2024', '2025', '2026'].map((t) => (
+              <option key={t} value={t}>
+                {t}
+              </option>
+            ))}
+          </select>
+          <span className="text-slate-400">s/d</span>
+          <select
+            value={tahunAkhir}
+            onChange={(e) => setTahunAkhir(e.target.value)}
+            aria-label="Tahun akhir"
+            className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-medium text-[#172B4D] focus:border-[#0866D8] focus:outline-none"
+          >
+            {['2022', '2023', '2024', '2025', '2026'].map((t) => (
+              <option key={t} value={t}>
+                {t}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => window.print()}
+          className="inline-flex items-center gap-2 rounded-lg bg-[#102D59] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#0866D8]"
+        >
+          <Printer className="size-4" aria-hidden="true" />
+          Cetak Laporan
+        </button>
       </div>
 
-      {/* Panel filter */}
-      <div className="no-print rounded-2xl border border-forest-900/8 bg-white/80 p-5 shadow-sm">
-        <div className="mb-4 flex items-center gap-2">
-          <Filter className="size-4 text-forest-500" aria-hidden="true" />
-          <h2 className="text-sm font-semibold text-forest-900">Filter Laporan</h2>
-          <span className="ml-auto text-xs text-forest-600/50">Halaman awal menampilkan seluruh koleksi</span>
-        </div>
-        <div className="flex flex-wrap gap-4">
-          <div className="min-w-44 flex-1">
-            <label htmlFor="fil-kategori" className="label-field">Kategori</label>
-            <select id="fil-kategori" value={filKategori}
-              onChange={(e) => setFilKategori(e.target.value)} className="field mt-1">
-              <option value="">Semua Kategori</option>
-              {kategori.map((k) => (
-                <option key={k.id} value={k.id}>{k.nama_kategori}</option>
-              ))}
-            </select>
-          </div>
-          <div className="min-w-44 flex-1">
-            <label htmlFor="fil-tahun" className="label-field">Tahun Terbit</label>
-            <select id="fil-tahun" value={filTahun}
-              onChange={(e) => setFilTahun(e.target.value)} className="field mt-1">
-              <option value="">Semua Tahun</option>
-              {OPSI_TAHUN.map((t) => (
-                <option key={t} value={t}>{t}</option>
-              ))}
-            </select>
-          </div>
-          <div className="flex items-end">
-            <button type="button" onClick={muatLaporan} disabled={loading}
-              className="btn btn-primary flex items-center gap-2 disabled:opacity-60">
-              {loading ? (
-                <><Loader2 className="size-4 animate-spin" /> Memuat…</>
-              ) : 'Tampilkan Data'}
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* Error */}
-      {error && (
-        <div className="no-print flex items-center gap-2.5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-          <AlertCircle className="size-4 shrink-0" aria-hidden="true" />
-          {error}
-        </div>
-      )}
-
-      {/* Loading */}
-      {loading && (
-        <div className="no-print py-16"><Spinner label="Memuat data laporan…" /></div>
-      )}
-
-      {/* Area laporan */}
-      {!loading && sudahMuat && (
-        <div id="area-laporan" className="overflow-hidden rounded-2xl border border-forest-900/8 bg-white shadow-sm">
-          {/* Header laporan (ikut tercetak) */}
-          <div className="laporan-header border-b-2 border-forest-900/15 px-6 py-5">
-            <div className="flex items-start justify-between gap-4">
+      {/* Area Laporan (Print Friendly) */}
+      <div id="area-laporan" className="space-y-6">
+        <div className="laporan-header rounded-xl border border-slate-200/90 bg-white p-5 shadow-xs">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wider text-[#0866D8]">
+                {LIBRARY_NAME}
+              </p>
+              <h2 className="mt-1 font-display text-lg font-bold text-[#172B4D]">
+                Laporan Koleksi &amp; Aktivitas E-Jurnal ({tahunMulai} – {tahunAkhir})
+              </h2>
+            </div>
+            <div className="flex items-center gap-3 rounded-xl bg-navy-50 px-4 py-2.5">
+              <BookOpen className="size-5 text-[#102D59]" aria-hidden="true" />
               <div>
-                <p className="text-xs font-semibold uppercase tracking-widest text-brass-700">
-                  {UNIVERSITY_NAME}
+                <p className="text-[0.68rem] font-semibold uppercase text-slate-500">
+                  Total Jurnal Periode
                 </p>
-                <h2 className="mt-1 font-display text-xl text-forest-950">
-                  Laporan Koleksi E-Jurnal
-                </h2>
-                <p className="mt-0.5 text-sm text-forest-600">{LIBRARY_NAME}</p>
-              </div>
-              <div className="shrink-0 text-right text-xs text-forest-600/60">
-                <p>Dicetak: {tanggalCetak}</p>
-                <p className="mt-0.5">Total koleksi: {totalData} jurnal</p>
+                <p className="font-display text-xl font-bold text-[#102D59]">
+                  {jurnalPeriode.length}
+                </p>
               </div>
             </div>
+          </div>
+        </div>
 
-            {/* Rincian filter & ringkasan */}
-            <div className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-xs text-forest-600/75">
-              <span>Kategori: <strong className="text-forest-800">{labelKategori}</strong></span>
-              <span>Tahun: <strong className="text-forest-800">{labelTahun}</strong></span>
-              {ringkasan && (
-                <>
-                  <span>Dipublikasikan: <strong className="text-forest-800">{ringkasan.published ?? 0}</strong></span>
-                  <span>Draft: <strong className="text-forest-800">{ringkasan.draft ?? 0}</strong></span>
-                </>
-              )}
+        {/* Grafik Perkembangan & Kategori */}
+        <div className="grid gap-6 lg:grid-cols-2">
+          <div className="rounded-xl border border-slate-200/90 bg-white p-5 shadow-xs">
+            <h3 className="font-display text-sm font-bold text-[#172B4D]">
+              Grafik Perkembangan Koleksi Jurnal
+            </h3>
+            <p className="text-xs text-slate-500">Tren penambahan jurnal bulanan</p>
+            <div className="mt-4 h-60 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={JURNAL_PER_BULAN} margin={{ top: 8, right: 8, left: -20, bottom: 0 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
+                  <XAxis dataKey="bulan" tick={{ fontSize: 11, fill: '#64748B' }} axisLine={false} tickLine={false} />
+                  <YAxis tick={{ fontSize: 11, fill: '#64748B' }} axisLine={false} tickLine={false} />
+                  <Tooltip />
+                  <Area
+                    type="monotone"
+                    dataKey="jumlah"
+                    name="Jurnal"
+                    stroke="#0866D8"
+                    fill="#DBEAFE"
+                    strokeWidth={2}
+                  />
+                </AreaChart>
+              </ResponsiveContainer>
             </div>
           </div>
 
-          {/* Tabel laporan */}
-          {data.length === 0 ? (
-            <div className="px-6 py-10">
-              <EmptyState
-                judul="Tidak ada data"
-                deskripsi="Tidak ada jurnal yang sesuai dengan filter yang dipilih."
-                ikon={BookOpen}
-              />
+          <div className="rounded-xl border border-slate-200/90 bg-white p-5 shadow-xs">
+            <h3 className="font-display text-sm font-bold text-[#172B4D]">
+              Jumlah Jurnal Berdasarkan Tahun
+            </h3>
+            <p className="text-xs text-slate-500">Distribusi tahun terbit pada periode terpilih</p>
+            <div className="mt-4 h-60 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={perTahun} margin={{ top: 8, right: 8, left: -20, bottom: 0 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
+                  <XAxis dataKey="tahun" tick={{ fontSize: 11, fill: '#64748B' }} axisLine={false} tickLine={false} />
+                  <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#64748B' }} axisLine={false} tickLine={false} />
+                  <Tooltip />
+                  <Bar dataKey="jumlah" name="Jumlah Jurnal" fill="#102D59" radius={[6, 6, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
             </div>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b border-forest-900/8 bg-forest-50/80">
-                    <th className="w-10 px-3 py-3 text-left text-xs font-semibold uppercase tracking-wider text-forest-600/70">No.</th>
-                    <th className="px-3 py-3 text-left text-xs font-semibold uppercase tracking-wider text-forest-600/70">Judul Jurnal</th>
-                    <th className="px-3 py-3 text-left text-xs font-semibold uppercase tracking-wider text-forest-600/70">Penulis</th>
-                    <th className="px-3 py-3 text-left text-xs font-semibold uppercase tracking-wider text-forest-600/70">Kategori</th>
-                    <th className="px-3 py-3 text-left text-xs font-semibold uppercase tracking-wider text-forest-600/70">Tahun</th>
-                    <th className="px-3 py-3 text-left text-xs font-semibold uppercase tracking-wider text-forest-600/70">Penerbit</th>
-                    <th className="px-3 py-3 text-left text-xs font-semibold uppercase tracking-wider text-forest-600/70">Status</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-forest-900/5">
-                  {data.map((j, idx) => (
-                    <tr key={j.id} className="transition hover:bg-forest-50/30">
-                      <td className="px-3 py-3 text-xs text-forest-500">{idx + 1}</td>
-                      <td className="px-3 py-3">
-                        <p className="line-clamp-2 font-medium text-forest-900">{j.judul}</p>
-                      </td>
-                      <td className="px-3 py-3 text-forest-700">{j.penulis}</td>
-                      <td className="px-3 py-3 text-forest-600">{j.kategori?.nama_kategori || '—'}</td>
-                      <td className="px-3 py-3 text-forest-700">{j.tahun_terbit}</td>
-                      <td className="px-3 py-3 text-forest-600">{j.penerbit || '—'}</td>
-                      <td className="px-3 py-3">
-                        {j.status_publikasi === 'published' ? (
-                          <span className="inline-block rounded-full bg-emerald-100 px-2 py-0.5 text-[0.65rem] font-semibold text-emerald-700">
-                            Dipublikasikan
-                          </span>
-                        ) : (
-                          <span className="inline-block rounded-full bg-parchment-200 px-2 py-0.5 text-[0.65rem] font-semibold text-forest-600">
-                            Draft
-                          </span>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-                <tfoot>
-                  <tr className="border-t border-forest-900/10 bg-forest-50/40">
-                    <td colSpan={7} className="px-3 py-3 text-right text-xs text-forest-600/60">
-                      Total ditampilkan: <strong className="text-forest-800">{data.length} jurnal</strong>
+          </div>
+        </div>
+
+        {/* Tabel Kategori & Statistik Aktivitas Pengguna */}
+        <div className="grid gap-6 lg:grid-cols-2">
+          <div className="rounded-xl border border-slate-200/90 bg-white p-5 shadow-xs">
+            <h3 className="font-display text-sm font-bold text-[#172B4D]">
+              Jumlah Jurnal Berdasarkan Kategori
+            </h3>
+            <table className="mt-3 w-full text-left text-xs">
+              <thead>
+                <tr className="border-b border-slate-100 text-[0.7rem] font-semibold uppercase text-slate-500">
+                  <th className="py-2.5">Kategori</th>
+                  <th className="py-2.5 text-right">Jumlah Jurnal</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {perKategori.map((row) => (
+                  <tr key={row.kategori}>
+                    <td className="py-2.5 font-medium text-[#172B4D]">{row.kategori}</td>
+                    <td className="py-2.5 text-right font-semibold text-[#0866D8]">
+                      {row.jumlah}
                     </td>
                   </tr>
-                </tfoot>
-              </table>
-            </div>
-          )}
+                ))}
+              </tbody>
+            </table>
+          </div>
 
-          {/* Footer cetak */}
-          <div className="hidden px-6 py-4 text-[0.65rem] text-forest-600/50 print:block">
-            Laporan dihasilkan oleh Sistem Informasi E-Jurnal {formatTanggal(new Date(), 'd MMMM yyyy, HH:mm')} WIB.
+          <div className="rounded-xl border border-slate-200/90 bg-white p-5 shadow-xs">
+            <h3 className="flex items-center gap-2 font-display text-sm font-bold text-[#172B4D]">
+              <Users className="size-4 text-[#0866D8]" aria-hidden="true" />
+              Statistik Aktivitas Pengguna
+            </h3>
+            <table className="mt-3 w-full text-left text-xs">
+              <thead>
+                <tr className="border-b border-slate-100 text-[0.7rem] font-semibold uppercase text-slate-500">
+                  <th className="py-2.5">Peran</th>
+                  <th className="py-2.5 text-right">Login Bulan Ini</th>
+                  <th className="py-2.5 text-right">Akses Baca Online</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {STATISTIK_AKTIVITAS_PENGGUNA.map((s) => (
+                  <tr key={s.peran}>
+                    <td className="py-2.5 font-medium text-[#172B4D]">{s.peran}</td>
+                    <td className="py-2.5 text-right text-slate-600">{s.login_bulan_ini}</td>
+                    <td className="py-2.5 text-right font-semibold text-[#102D59]">
+                      {s.baca_online}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         </div>
-      )}
+      </div>
     </div>
   );
 }

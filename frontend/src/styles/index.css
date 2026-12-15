@@ -5,24 +5,30 @@
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Poppins", ui-sans-serif, system-ui, sans-serif;
 
-  /* Palet warna biru-putih sesuai spesifikasi detail */
-  --color-navy-900: #163A70;
-  --color-navy-800: #1E4A8E;
-  --color-navy-700: #2B5BA3;
-  --color-navy-600: #3B6CB8;
-  --color-navy-500: #4D7ECD;
-  --color-navy-400: #7FA3DD;
-  --color-navy-300: #B1C7EB;
-  --color-navy-200: #D9E4F6;
-  --color-navy-100: #EFF6FF;
-  --color-navy-50: #F4F8FD;
+  /* Palet warna akademik: Navy Blue (#102D59), Blue (#0866D8), Putih & Abu-abu muda */
+  --color-navy-950: #091B38;
+  --color-navy-900: #102D59;
+  --color-navy-800: #173D75;
+  --color-navy-700: #1E4E93;
+  --color-navy-600: #2D62AD;
+  --color-navy-500: #4278C4;
+  --color-navy-400: #759FD8;
+  --color-navy-300: #ADC7EB;
+  --color-navy-200: #D7E4F6;
+  --color-navy-100: #EBF2FC;
+  --color-navy-50: #F5F8FD;
 
-  --color-primary-500: #2563EB;
-  --color-primary-600: #1D4ED8;
-  --color-primary-700: #1E40AF;
-  --color-light-50: #F4F8FD;
-  --color-light-100: #EFF6FF;
-  --color-light-200: #DBEAFE;
+  --color-primary-50: #EFF6FF;
+  --color-primary-100: #DBEAFE;
+  --color-primary-200: #BFDBFE;
+  --color-primary-300: #93C5FD;
+  --color-primary-400: #3B82F6;
+  --color-primary-500: #0866D8;
+  --color-primary-600: #0756B8;
+  --color-primary-700: #064594;
+  --color-light-50: #F8FAFC;
+  --color-light-100: #F1F5F9;
+  --color-light-200: #E2E8F0;
 
   --color-white: #FFFFFF;
   --color-text-dark: #1E293B;

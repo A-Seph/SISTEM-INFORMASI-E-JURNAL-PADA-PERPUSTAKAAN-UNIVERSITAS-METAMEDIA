@@ -4,7 +4,7 @@ const authorizeAdmin = require('../middlewares/authorizeAdmin');
 const validate = require('../middlewares/validate');
 const journalController = require('../controllers/journalController');
 const documentController = require('../controllers/documentController');
-const { uploadDokumen } = require('../middlewares/upload');
+const { uploadDokumen, uploadCover } = require('../middlewares/upload');
 const {
   idParam,
   dokumenIdParam,
@@ -27,6 +27,13 @@ router.put(
   journalController.update
 );
 
+router.post(
+  '/:id/cover',
+  validate([idParam]),
+  uploadCover,
+  journalController.uploadCover
+);
+
 router.delete('/:id', validate([idParam]), journalController.remove);
 
 router.post(
@@ -35,6 +42,13 @@ router.post(
   uploadDokumen,
   validate(documentUploadRules),
   documentController.upload
+);
+
+router.post(
+  '/:id/cover',
+  validate([idParam]),
+  uploadCover,
+  journalController.uploadCover
 );
 
 router.delete(
