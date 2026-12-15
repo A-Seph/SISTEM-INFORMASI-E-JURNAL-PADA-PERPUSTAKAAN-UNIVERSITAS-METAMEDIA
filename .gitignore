@@ -1,0 +1,31 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+build/
+
+# Environment (jangan pernah di-commit)
+.env
+.env.local
+.env.*.local
+
+# Log
+*.log
+npm-debug.log*
+logs/*
+!logs/.gitkeep
+
+# Dokumen & sampul jurnal bersifat privat
+backend/storage/**
+!backend/storage/**/
+!backend/storage/**/.gitkeep
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Testing
+coverage/

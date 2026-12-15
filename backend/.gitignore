@@ -1,0 +1,22 @@
+node_modules/
+
+# Konfigurasi rahasia
+.env
+.env.*
+!.env.example
+
+# Dokumen jurnal, sampul, dan berkas sementara (privat)
+storage/journals/*
+storage/covers/*
+storage/temp/*
+!storage/journals/.gitkeep
+!storage/covers/.gitkeep
+!storage/temp/.gitkeep
+
+# Log aplikasi
+logs/*
+!logs/.gitkeep
+*.log
+
+# Coverage
+coverage/
