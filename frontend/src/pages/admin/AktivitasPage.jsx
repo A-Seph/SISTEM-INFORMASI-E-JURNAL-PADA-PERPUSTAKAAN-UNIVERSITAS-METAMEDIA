@@ -13,9 +13,9 @@ function AktivitasPage() {
     if (!q) return AKTIVITAS_TERBARU;
     return AKTIVITAS_TERBARU.filter(
       (item) =>
-        item.judul?.toLowerCase().includes(q) ||
-        item.detail?.toLowerCase().includes(q) ||
-        item.pelaku?.toLowerCase().includes(q) ||
+        item.aksi?.toLowerCase().includes(q) ||
+        item.target?.toLowerCase().includes(q) ||
+        item.aktor?.toLowerCase().includes(q) ||
         item.waktu?.toLowerCase().includes(q)
     );
   }, [cari]);
@@ -70,12 +70,12 @@ function AktivitasPage() {
               >
                 <span className="mt-1.5 size-2.5 shrink-0 rounded-full bg-[#0866D8]" aria-hidden="true" />
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm font-semibold text-[#172B4D]">{item.judul}</p>
-                  <p className="mt-0.5 text-xs text-slate-600">{item.detail}</p>
+                  <p className="text-sm font-semibold text-[#172B4D]">{item.aksi}</p>
+                  <p className="mt-0.5 text-xs text-slate-600">{item.target}</p>
                   <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[0.7rem] text-slate-400">
                     <span className="inline-flex items-center gap-1">
                       <User className="size-3" aria-hidden="true" />
-                      {item.pelaku}
+                      {item.aktor}
                     </span>
                     <span className="inline-flex items-center gap-1">
                       <Clock className="size-3" aria-hidden="true" />
