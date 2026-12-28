@@ -101,10 +101,12 @@ function NavItem({ ke, label, Ikon, ciut = false, onClick }) {
 }
 
 function Sidebar({ ciut = false, onToggleCiut, onTutup }) {
-  const { logout } = useAuth();
+  const { admin, logout } = useAuth();
   const navigate = useNavigate();
+  const [profilTerbuka, setProfilTerbuka] = useState(false);
 
   async function handleLogout() {
+    setProfilTerbuka(false);
     await logout();
     navigate('/login-admin', { replace: true });
   }
@@ -185,19 +187,83 @@ function Sidebar({ ciut = false, onToggleCiut, onTutup }) {
         ))}
       </nav>
 
-      {/* Logout */}
-      <div className="shrink-0 border-t border-white/10 px-3 pt-3 pb-4">
+      {/* Profil Administrator (Drop-up menu) */}
+      <div className="relative shrink-0 border-t border-white/10 px-3 pt-3 pb-4">
         <button
           type="button"
-          onClick={handleLogout}
-          title={ciut ? 'Logout' : undefined}
-          className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-blue-100/80 transition hover:bg-red-500/20 hover:text-red-200 ${
-            ciut ? 'justify-center px-2.5' : ''
+          onClick={() => setProfilTerbuka((v) => !v)}
+          title={ciut ? admin?.nama || 'Administrator' : undefined}
+          aria-expanded={profilTerbuka}
+          aria-haspopup="true"
+          className={`flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left transition hover:bg-white/10 ${
+            ciut ? 'justify-center px-1.5' : ''
           }`}
         >
-          <LogOut className="size-[1.15rem] shrink-0" aria-hidden="true" />
-          {!ciut ? <span>Logout</span> : null}
+          <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-white/15 text-white">
+            <UserCircle2 className="size-5" aria-hidden="true" />
+          </span>
+          {!ciut ? (
+            <>
+              <div className="min-w-0 flex-1 leading-tight">
+                <p className="truncate text-xs font-semibold text-white">
+                  {admin?.nama || 'Administrator'}
+                </p>
+                <p className="truncate text-[0.65rem] text-blue-200/75">
+                  {admin?.email || 'Administrator'}
+                </p>
+              </div>
+              <ChevronDown
+                className={`size-4 shrink-0 text-blue-200/75 transition-transform ${
+                  profilTerbuka ? 'rotate-180' : ''
+                }`}
+                aria-hidden="true"
+              />
+            </>
+          ) : null}
         </button>
+
+        {profilTerbuka ? (
+          <>
+            <div
+              className="fixed inset-0 z-10"
+              onClick={() => setProfilTerbuka(false)}
+              aria-hidden="true"
+            />
+            <div
+              className={`absolute bottom-full z-20 mb-2 w-52 rounded-xl border border-slate-200 bg-white py-1.5 text-[#172B4D] shadow-lg ${
+                ciut ? 'left-3' : 'left-3 right-3 w-auto'
+              }`}
+            >
+              <div className="border-b border-slate-100 px-3.5 py-2">
+                <p className="truncate text-xs font-semibold">
+                  {admin?.nama || 'Administrator'}
+                </p>
+                <p className="truncate text-[0.68rem] text-slate-500">
+                  {admin?.email || 'Administrator'}
+                </p>
+              </div>
+              <Link
+                to="/admin/pengaturan"
+                onClick={() => {
+                  setProfilTerbuka(false);
+                  if (onTutup) onTutup();
+                }}
+                className="flex items-center gap-2.5 px-3.5 py-2 text-xs font-medium text-slate-700 transition hover:bg-slate-50"
+              >
+                <Settings className="size-3.5 text-slate-400" aria-hidden="true" />
+                Pengaturan
+              </Link>
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-xs font-medium text-red-600 transition hover:bg-red-50"
+              >
+                <LogOut className="size-3.5" aria-hidden="true" />
+                Logout
+              </button>
+            </div>
+          </>
+        ) : null}
       </div>
     </aside>
   );
@@ -336,71 +402,6 @@ function Topbar({ onBukaSidebar }) {
             ) : null}
           </div>
 
-          {/* Profil Administrator */}
-          <div className="relative">
-            <button
-              type="button"
-              onClick={() => {
-                setProfilTerbuka((v) => !v);
-                setNotifTerbuka(false);
-              }}
-              className="flex items-center gap-2.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-left transition hover:bg-slate-50"
-              aria-expanded={profilTerbuka}
-              aria-haspopup="true"
-            >
-              <span className="flex size-7 items-center justify-center rounded-lg bg-[#102D59] text-white">
-                <UserCircle2 className="size-4" aria-hidden="true" />
-              </span>
-              <div className="hidden leading-tight sm:block">
-                <p className="max-w-[9rem] truncate text-xs font-semibold text-[#172B4D]">
-                  {admin?.nama || 'Administrator'}
-                </p>
-                <p className="text-[0.65rem] text-slate-500">Administrator</p>
-              </div>
-              <ChevronDown
-                className={`size-3.5 text-slate-400 transition-transform ${
-                  profilTerbuka ? 'rotate-180' : ''
-                }`}
-                aria-hidden="true"
-              />
-            </button>
-
-            {profilTerbuka ? (
-              <>
-                <div
-                  className="fixed inset-0 z-10"
-                  onClick={() => setProfilTerbuka(false)}
-                  aria-hidden="true"
-                />
-                <div className="absolute right-0 top-full z-20 mt-2 w-52 rounded-xl border border-slate-200 bg-white py-1.5 shadow-lg">
-                  <div className="border-b border-slate-100 px-4 py-2">
-                    <p className="truncate text-xs font-semibold text-[#172B4D]">
-                      {admin?.nama || 'Administrator'}
-                    </p>
-                    <p className="truncate text-[0.68rem] text-slate-500">
-                      {admin?.email || 'admin@metamedia.ac.id'}
-                    </p>
-                  </div>
-                  <Link
-                    to="/admin/pengaturan"
-                    onClick={() => setProfilTerbuka(false)}
-                    className="flex items-center gap-2.5 px-4 py-2 text-xs font-medium text-slate-700 transition hover:bg-slate-50"
-                  >
-                    <Settings className="size-3.5 text-slate-500" aria-hidden="true" />
-                    Pengaturan Akun
-                  </Link>
-                  <button
-                    type="button"
-                    onClick={handleLogout}
-                    className="flex w-full items-center gap-2.5 px-4 py-2 text-xs font-medium text-red-600 transition hover:bg-red-50"
-                  >
-                    <LogOut className="size-3.5" aria-hidden="true" />
-                    Logout
-                  </button>
-                </div>
-              </>
-            ) : null}
-          </div>
         </div>
       </div>
     </header>
