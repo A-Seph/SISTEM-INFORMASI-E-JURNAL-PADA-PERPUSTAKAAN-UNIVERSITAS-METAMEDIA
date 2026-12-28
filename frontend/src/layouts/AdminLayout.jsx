@@ -418,7 +418,7 @@ function AdminLayout() {
   const [sidebarCiut, setSidebarCiut] = useState(false);
 
   return (
-    <div className="flex min-h-dvh w-full overflow-x-hidden bg-[#F5F7FB] text-[#172B4D]">
+    <div className="flex min-h-dvh w-full overflow-x-hidden bg-[#F5F7FB] text-[#172B4D] print:block print:min-h-0 print:overflow-visible print:bg-white">
       {/* Sidebar Desktop */}
       <div
         className={`hidden transition-all duration-200 lg:fixed lg:inset-y-0 lg:left-0 lg:flex print:hidden ${
@@ -447,12 +447,12 @@ function AdminLayout() {
 
       {/* Area Konten Utama */}
       <div
-        className={`flex w-full max-w-full min-w-0 flex-1 flex-col overflow-x-hidden transition-all duration-200 print:pl-0 ${
+        className={`flex w-full max-w-full min-w-0 flex-1 flex-col overflow-x-hidden transition-all duration-200 print:block print:overflow-visible print:pl-0 ${
           sidebarCiut ? 'lg:pl-20' : 'lg:pl-64'
         }`}
       >
         <Topbar onBukaSidebar={() => setSidebarTerbuka(true)} />
-        <main className="min-w-0 flex-1 overflow-x-hidden p-4 md:p-6 lg:p-7 print:p-0">
+        <main className="min-w-0 flex-1 overflow-x-hidden p-4 md:p-6 lg:p-7 print:block print:overflow-visible print:p-0">
           <Outlet />
         </main>
       </div>

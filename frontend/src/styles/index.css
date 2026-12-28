@@ -274,14 +274,23 @@
 /* ------------------------------------------------------------------ */
 @media print {
   @page {
-    size: A4 portrait;
-    margin: 15mm;
+    size: A4 landscape;
+    margin: 12mm 14mm;
   }
 
   html,
-  body {
+  body,
+  #root {
+    display: block !important;
+    width: 100% !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
     background: #fff !important;
     color: #000 !important;
+    overflow: visible !important;
+    visibility: visible !important;
+    opacity: 1 !important;
   }
 
   .no-print {
@@ -289,6 +298,11 @@
   }
 
   #area-laporan {
+    display: block !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    width: 100% !important;
+    max-width: 100% !important;
     border: 0 !important;
     border-radius: 0 !important;
     background: #fff !important;
@@ -297,26 +311,41 @@
   }
 
   #area-laporan .laporan-header {
-    border-bottom: 2px solid #163A70 !important;
+    border: 0 !important;
+    padding: 0 0 8px 0 !important;
+    box-shadow: none !important;
     break-inside: avoid;
+    page-break-inside: avoid;
   }
 
   #area-laporan table {
     width: 100% !important;
+    table-layout: fixed !important;
     border-collapse: collapse !important;
-    font-size: 10pt;
+    font-size: 9pt !important;
+    line-height: 1.35 !important;
+  }
+
+  #area-laporan thead {
+    display: table-header-group;
+  }
+
+  #area-laporan tfoot {
+    display: table-footer-group;
   }
 
   #area-laporan th,
   #area-laporan td {
-    border: 1px solid #777 !important;
+    border: 1px solid #333 !important;
     padding: 5px 7px !important;
     color: #000 !important;
     vertical-align: top;
+    word-wrap: break-word;
+    overflow-wrap: break-word;
   }
 
   #area-laporan thead tr {
-    background: #eaf3fc !important;
+    background: #e8eef5 !important;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
@@ -328,5 +357,6 @@
 
   #area-laporan tr {
     break-inside: avoid;
+    page-break-inside: avoid;
   }
 }
