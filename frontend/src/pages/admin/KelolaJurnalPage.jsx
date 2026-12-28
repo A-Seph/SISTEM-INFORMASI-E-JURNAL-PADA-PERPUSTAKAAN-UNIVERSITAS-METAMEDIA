@@ -56,6 +56,8 @@ function KelolaJurnalPage() {
   const [kataCari, setKataCari] = useState(searchParams.get('q') || '');
   const [filterKategori, setFilterKategori] = useState('');
   const [filterTahun, setFilterTahun] = useState('');
+  const [halaman, setHalaman] = useState(1);
+  const PER_HALAMAN = 10;
 
   const [modalForm, setModalForm] = useState(false);
   const [modeEditId, setModeEditId] = useState(null);
@@ -288,7 +290,9 @@ function KelolaJurnalPage() {
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {jurnalTersaring.length > 0 ? (
-                  jurnalTersaring.map((j) => {
+                  jurnalTersaring
+                    .slice((halaman - 1) * PER_HALAMAN, halaman * PER_HALAMAN)
+                    .map((j) => {
                     const statusLabel = labelStatus(j.status_publikasi);
                     return (
                       <tr key={j.id} className="hover:bg-slate-50/70">
@@ -355,6 +359,45 @@ function KelolaJurnalPage() {
             </table>
           </div>
         )}
+
+        {!memuat && jurnalTersaring.length > 0 ? (
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 bg-slate-50/60 px-4 py-3 text-xs text-slate-600">
+            <p>
+              Menampilkan{' '}
+              <span className="font-semibold text-[#172B4D]">
+                {(halaman - 1) * PER_HALAMAN + 1}–
+                {Math.min(halaman * PER_HALAMAN, jurnalTersaring.length)}
+              </span>{' '}
+              dari{' '}
+              <span className="font-semibold text-[#172B4D]">{jurnalTersaring.length}</span> jurnal
+            </p>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                disabled={halaman <= 1}
+                onClick={() => setHalaman((p) => Math.max(1, p - 1))}
+                className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-[#172B4D] transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Sebelumnya
+              </button>
+              <span className="px-2 font-semibold text-[#172B4D]">
+                {halaman} / {Math.max(1, Math.ceil(jurnalTersaring.length / PER_HALAMAN))}
+              </span>
+              <button
+                type="button"
+                disabled={halaman >= Math.ceil(jurnalTersaring.length / PER_HALAMAN)}
+                onClick={() =>
+                  setHalaman((p) =>
+                    Math.min(Math.ceil(jurnalTersaring.length / PER_HALAMAN), p + 1)
+                  )
+                }
+                className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-[#172B4D] transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Berikutnya
+              </button>
+            </div>
+          </div>
+        ) : null}
       </div>
 
       {/* Modal Tambah / Edit Jurnal */}
