@@ -16,18 +16,34 @@ function KelolaPenulisPage() {
 
   const [penulis, setPenulis] = useState(ADMIN_DUMMY_AUTHORS);
   const [kataCari, setKataCari] = useState('');
+  const [filterBidang, setFilterBidang] = useState('semua');
+  const [sortBy, setSortBy] = useState('jurnal_desc');
   const [modal, setModal] = useState(false);
   const [editId, setEditId] = useState(null);
   const [form, setForm] = useState(FORM_AWAL);
   const [hapusTarget, setHapusTarget] = useState(null);
 
+  const daftarBidang = useMemo(() => {
+    const unik = new Set(penulis.map((p) => p.bidang).filter(Boolean));
+    return ['semua', ...Array.from(unik)];
+  }, [penulis]);
+
   const tersaring = useMemo(() => {
     const q = kataCari.trim().toLowerCase();
-    if (!q) return penulis;
-    return penulis.filter((p) =>
-      `${p.nama} ${p.afiliasi} ${p.email} ${p.bidang}`.toLowerCase().includes(q)
-    );
-  }, [penulis, kataCari]);
+    const hasil = penulis.filter((p) => {
+      const cocokBidang = filterBidang === 'semua' || p.bidang === filterBidang;
+      const cocokCari =
+        !q || `${p.nama} ${p.afiliasi} ${p.email} ${p.bidang}`.toLowerCase().includes(q);
+      return cocokBidang && cocokCari;
+    });
+
+    return [...hasil].sort((a, b) => {
+      if (sortBy === 'nama_asc') return a.nama.localeCompare(b.nama);
+      if (sortBy === 'nama_desc') return b.nama.localeCompare(a.nama);
+      if (sortBy === 'jurnal_asc') return a.jumlah_jurnal - b.jumlah_jurnal;
+      return b.jumlah_jurnal - a.jumlah_jurnal;
+    });
+  }, [penulis, kataCari, filterBidang, sortBy]);
 
   const bukaTambah = () => {
     setEditId(null);
@@ -87,18 +103,45 @@ function KelolaPenulisPage() {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200/90 bg-white p-4 shadow-xs">
-        <div className="relative min-w-[14rem] flex-1 sm:max-w-xs">
-          <Search
-            className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400"
-            aria-hidden="true"
-          />
-          <input
-            type="search"
-            value={kataCari}
-            onChange={(e) => setKataCari(e.target.value)}
-            placeholder="Cari penulis atau afiliasi…"
-            className="w-full rounded-lg border border-slate-200 bg-[#F5F7FB] py-2 pl-9 pr-3 text-xs text-[#172B4D] focus:border-[#0866D8] focus:bg-white focus:outline-none"
-          />
+        <div className="flex flex-1 flex-wrap items-center gap-2.5">
+          <div className="relative min-w-[14rem] flex-1 sm:max-w-xs">
+            <Search
+              className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400"
+              aria-hidden="true"
+            />
+            <input
+              type="search"
+              value={kataCari}
+              onChange={(e) => setKataCari(e.target.value)}
+              placeholder="Cari penulis atau afiliasi…"
+              className="w-full rounded-lg border border-slate-200 bg-[#F5F7FB] py-2 pl-9 pr-3 text-xs text-[#172B4D] focus:border-[#0866D8] focus:bg-white focus:outline-none"
+            />
+          </div>
+
+          <select
+            value={filterBidang}
+            onChange={(e) => setFilterBidang(e.target.value)}
+            aria-label="Filter bidang keilmuan"
+            className="rounded-lg border border-slate-200 bg-[#F5F7FB] px-3 py-2 text-xs font-medium text-[#172B4D] focus:border-[#0866D8] focus:bg-white focus:outline-none"
+          >
+            {daftarBidang.map((bidang) => (
+              <option key={bidang} value={bidang}>
+                {bidang === 'semua' ? 'Semua Bidang' : bidang}
+              </option>
+            ))}
+          </select>
+
+          <select
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value)}
+            aria-label="Urutkan penulis"
+            className="rounded-lg border border-slate-200 bg-[#F5F7FB] px-3 py-2 text-xs font-medium text-[#172B4D] focus:border-[#0866D8] focus:bg-white focus:outline-none"
+          >
+            <option value="jurnal_desc">Jurnal Terbanyak</option>
+            <option value="jurnal_asc">Jurnal Tersedikit</option>
+            <option value="nama_asc">Nama A–Z</option>
+            <option value="nama_desc">Nama Z–A</option>
+          </select>
         </div>
 
         <button
