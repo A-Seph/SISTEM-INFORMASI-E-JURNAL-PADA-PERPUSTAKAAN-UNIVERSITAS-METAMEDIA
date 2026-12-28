@@ -5,12 +5,11 @@ import {
   Bell,
   BookOpen,
   ChevronDown,
-  ChevronLeft,
-  ChevronRight,
   FolderKanban,
   LayoutDashboard,
   LogOut,
   Menu,
+  PanelLeft,
   PenTool,
   Search,
   Settings,
@@ -96,11 +95,15 @@ function Sidebar({ ciut = false, onToggleCiut, onTutup }) {
   return (
     <aside className="flex h-full w-full flex-col bg-[#102D59] text-white">
       {/* Header Logo E-Jurnal & Nama Perpustakaan */}
-      <div className="flex items-center justify-between gap-2 border-b border-white/10 px-4 py-4">
+      <div
+        className={`flex items-center gap-2 border-b border-white/10 px-4 py-4 ${
+          ciut ? 'flex-col justify-center px-2' : 'justify-between'
+        }`}
+      >
         <Link
           to="/admin/dashboard"
           onClick={onTutup}
-          className={`flex min-w-0 items-center gap-3 ${ciut ? 'mx-auto' : ''}`}
+          className={`flex min-w-0 items-center gap-3 ${ciut ? 'justify-center' : ''}`}
         >
           <img
             src="/images/logo.png"
@@ -114,6 +117,18 @@ function Sidebar({ ciut = false, onToggleCiut, onTutup }) {
             </div>
           ) : null}
         </Link>
+
+        {onToggleCiut ? (
+          <button
+            type="button"
+            onClick={onToggleCiut}
+            title={ciut ? 'Perluas sidebar' : 'Ciutkan sidebar'}
+            aria-label={ciut ? 'Perluas sidebar' : 'Ciutkan sidebar'}
+            className="hidden shrink-0 rounded-lg p-1.5 text-blue-200/75 transition hover:bg-white/10 hover:text-white lg:inline-flex"
+          >
+            <PanelLeft className="size-4" aria-hidden="true" />
+          </button>
+        ) : null}
 
         {onTutup ? (
           <button
@@ -141,8 +156,8 @@ function Sidebar({ ciut = false, onToggleCiut, onTutup }) {
         ))}
       </nav>
 
-      {/* Logout & Toggle Sidebar */}
-      <div className="space-y-1.5 border-t border-white/10 px-3 py-3">
+      {/* Logout */}
+      <div className="shrink-0 border-t border-white/10 px-3 pt-3 pb-4">
         <button
           type="button"
           onClick={handleLogout}
@@ -154,24 +169,6 @@ function Sidebar({ ciut = false, onToggleCiut, onTutup }) {
           <LogOut className="size-[1.15rem] shrink-0" aria-hidden="true" />
           {!ciut ? <span>Logout</span> : null}
         </button>
-
-        {onToggleCiut ? (
-          <button
-            type="button"
-            onClick={onToggleCiut}
-            className={`hidden w-full items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs font-medium text-blue-100/80 transition hover:bg-white/10 hover:text-white lg:flex ${
-              ciut ? 'justify-center px-2' : 'justify-between'
-            }`}
-            aria-label={ciut ? 'Perluas sidebar' : 'Ciutkan sidebar'}
-          >
-            {!ciut ? <span>Ciutkan Menu</span> : null}
-            {ciut ? (
-              <ChevronRight className="size-4" aria-hidden="true" />
-            ) : (
-              <ChevronLeft className="size-4" aria-hidden="true" />
-            )}
-          </button>
-        ) : null}
       </div>
     </aside>
   );
