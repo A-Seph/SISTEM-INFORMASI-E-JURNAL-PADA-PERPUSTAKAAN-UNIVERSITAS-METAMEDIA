@@ -202,7 +202,7 @@ function DashboardPage() {
         </div>
 
         {/* Jurnal yang Baru Ditambahkan */}
-        <div className="rounded-xl border border-slate-200/90 bg-white p-5 shadow-xs">
+        <div className="min-w-0 rounded-xl border border-slate-200/90 bg-white p-5 shadow-xs">
           <div className="flex items-center justify-between border-b border-slate-100 pb-3">
             <h2 className="font-display text-sm font-bold text-[#172B4D]">
               Jurnal Baru Ditambahkan
@@ -217,7 +217,7 @@ function DashboardPage() {
           </div>
 
           <div className="mt-3 overflow-x-auto">
-            <table className="w-full text-left text-xs">
+            <table className="w-full min-w-[460px] text-left text-xs">
               <thead>
                 <tr className="border-b border-slate-100 text-[0.7rem] font-semibold uppercase tracking-wider text-slate-500">
                   <th className="py-2.5 pr-3">Judul Jurnal</th>
