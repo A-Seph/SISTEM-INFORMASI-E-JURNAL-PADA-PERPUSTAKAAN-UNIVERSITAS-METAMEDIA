@@ -76,7 +76,7 @@ function NavItem({ ke, label, Ikon, ciut = false, onClick }) {
       onClick={onClick}
       title={ciut ? label : undefined}
       className={({ isActive }) =>
-        `group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all ${
+        `group relative flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-all ${
           ciut ? 'justify-center px-2.5' : ''
         } ${
           isActive
@@ -162,7 +162,10 @@ function Sidebar({ ciut = false, onToggleCiut, onTutup }) {
       </div>
 
       {/* Navigasi Utama (Dikelompokkan per Kategori) */}
-      <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-4" aria-label="Navigasi admin">
+      <nav
+        className="flex-1 space-y-3.5 overflow-y-auto px-3 py-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        aria-label="Navigasi admin"
+      >
         {MENU_GROUPS.map((group, idx) => (
           <div key={group.label} className="space-y-1">
             {!ciut ? (
