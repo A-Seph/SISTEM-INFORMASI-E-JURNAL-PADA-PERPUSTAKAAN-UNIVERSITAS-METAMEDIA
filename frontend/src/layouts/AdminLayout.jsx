@@ -20,15 +20,32 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { LIBRARY_NAME } from '../utils/constants';
 
-const MENU_ADMIN = [
-  { ke: '/admin/dashboard', label: 'Dashboard', Ikon: LayoutDashboard },
-  { ke: '/admin/jurnal', label: 'Kelola Jurnal', Ikon: BookOpen },
-  { ke: '/admin/kategori', label: 'Kategori Jurnal', Ikon: FolderKanban },
-  { ke: '/admin/pengguna', label: 'Kelola Pengguna', Ikon: Users },
-  { ke: '/admin/penulis', label: 'Kelola Penulis', Ikon: PenTool },
-  { ke: '/admin/laporan', label: 'Laporan', Ikon: BarChart3 },
-  { ke: '/admin/pengaturan', label: 'Pengaturan', Ikon: Settings },
+const MENU_GROUPS = [
+  {
+    label: 'Menu',
+    items: [
+      { ke: '/admin/dashboard', label: 'Dashboard', Ikon: LayoutDashboard },
+      { ke: '/admin/laporan', label: 'Laporan', Ikon: BarChart3 },
+    ],
+  },
+  {
+    label: 'Koleksi',
+    items: [
+      { ke: '/admin/jurnal', label: 'Kelola Jurnal', Ikon: BookOpen },
+      { ke: '/admin/kategori', label: 'Kategori Jurnal', Ikon: FolderKanban },
+      { ke: '/admin/penulis', label: 'Kelola Penulis', Ikon: PenTool },
+    ],
+  },
+  {
+    label: 'Sistem',
+    items: [
+      { ke: '/admin/pengguna', label: 'Kelola Pengguna', Ikon: Users },
+      { ke: '/admin/pengaturan', label: 'Pengaturan', Ikon: Settings },
+    ],
+  },
 ];
+
+const MENU_ADMIN = MENU_GROUPS.flatMap((group) => group.items);
 
 const NOTIFIKASI_AWAL = [
   {
@@ -142,17 +159,29 @@ function Sidebar({ ciut = false, onToggleCiut, onTutup }) {
         ) : null}
       </div>
 
-      {/* Navigasi Utama (7 Menu + 1 Logout = 8 Item) */}
-      <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4" aria-label="Navigasi admin">
-        {MENU_ADMIN.map(({ ke, label, Ikon }) => (
-          <NavItem
-            key={ke}
-            ke={ke}
-            label={label}
-            Ikon={Ikon}
-            ciut={ciut}
-            onClick={onTutup}
-          />
+      {/* Navigasi Utama (Dikelompokkan per Kategori) */}
+      <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-4" aria-label="Navigasi admin">
+        {MENU_GROUPS.map((group, idx) => (
+          <div key={group.label} className="space-y-1">
+            {!ciut ? (
+              <p className="px-3 pb-1 text-[0.7rem] font-semibold tracking-wider text-blue-200/60">
+                {group.label}
+              </p>
+            ) : idx > 0 ? (
+              <div className="mx-2 mb-2 border-t border-white/10" aria-hidden="true" />
+            ) : null}
+
+            {group.items.map(({ ke, label, Ikon }) => (
+              <NavItem
+                key={ke}
+                ke={ke}
+                label={label}
+                Ikon={Ikon}
+                ciut={ciut}
+                onClick={onTutup}
+              />
+            ))}
+          </div>
         ))}
       </nav>
 
