@@ -62,7 +62,7 @@ async function login({ email, password }) {
   }
 
   const token = jwt.sign(
-    { sub: akun.id, email: akun.email },
+    { sub: akun.id, email: akun.email, role: 'admin' },
     appConfig.jwt.secret,
     { expiresIn: appConfig.jwt.expiresIn }
   );

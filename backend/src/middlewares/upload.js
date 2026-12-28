@@ -7,6 +7,8 @@ const {
   coversDir,
   maxFileSizeBytes,
   maxFileSizeMb,
+  maxCoverSizeBytes,
+  maxCoverSizeMb,
   allowedMime,
   allowedExtensions,
   ensureStorageDirs,
@@ -33,7 +35,7 @@ const coverStorage = multer.diskStorage({
 function fileFilter(req, file, cb) {
   const extension = path.extname(file.originalname).toLowerCase();
   const mime = String(file.mimetype || '').toLowerCase();
-  const pdfMimes = [...allowedMime, 'application/x-pdf', 'application/octet-stream'];
+  const pdfMimes = [...allowedMime, 'application/x-pdf'];
 
   if (!allowedExtensions.includes(extension) || !pdfMimes.includes(mime)) {
     return cb(
@@ -76,7 +78,7 @@ const coverUploader = multer({
   storage: coverStorage,
   fileFilter: coverFilter,
   limits: {
-    fileSize: 5 * 1024 * 1024,
+    fileSize: maxCoverSizeBytes,
     files: 1,
   },
 });
@@ -103,4 +105,4 @@ const uploadCover = (req, res, next) => {
   });
 };
 
-module.exports = { uploadDokumen, uploadCover, maxFileSizeMb };
+module.exports = { uploadDokumen, uploadCover, maxFileSizeMb, maxCoverSizeMb };

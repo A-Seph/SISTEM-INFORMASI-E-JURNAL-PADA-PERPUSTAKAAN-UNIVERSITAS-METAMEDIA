@@ -67,7 +67,7 @@ async function create(payload, akun) {
     keterangan: `Menambahkan akun administrator "${baru.nama}" (${baru.email}).`,
   });
 
-  return baru;
+  return AkunAdministrator.findByPk(baru.id, { attributes: SAFE_ATTRIBUTES });
 }
 
 async function update(id, payload, akun) {

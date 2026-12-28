@@ -55,7 +55,9 @@ const logout = asyncHandler(async (req, res) => {
   if (token) {
     try {
       const payload = jwt.verify(token, appConfig.jwt.secret);
-      akun = await AkunAdministrator.findByPk(payload.sub, { attributes: ['id', 'nama'] });
+      if (payload.role === 'admin') {
+        akun = await AkunAdministrator.findByPk(payload.sub, { attributes: ['id', 'nama'] });
+      }
     } catch {
       akun = null;
     }
@@ -68,6 +70,17 @@ const logout = asyncHandler(async (req, res) => {
 });
 
 const logoutUser = asyncHandler(async (req, res) => {
+  const token = req.cookies ? req.cookies[USER_COOKIE_NAME] : null;
+  if (token) {
+    try {
+      const payload = jwt.verify(token, appConfig.jwt.secret);
+      if (payload && ['mahasiswa', 'dosen'].includes(payload.role)) {
+        console.info(`[AUDIT] Logout pengguna role=${payload.role} id=${payload.sub}`);
+      }
+    } catch {
+      // Abaikan token tidak valid saat logout
+    }
+  }
   res.clearCookie(USER_COOKIE_NAME, cookieOptions);
   return success(res, null, 'Logout berhasil.');
 });

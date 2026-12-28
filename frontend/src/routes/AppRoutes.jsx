@@ -92,7 +92,7 @@ function ProtectedRoute() {
   }
 
   if (!admin) {
-    return <Navigate to="/login" replace />;
+    return <Navigate to="/login-admin" replace />;
   }
 
   return <Outlet />;
@@ -123,15 +123,13 @@ function AppRoutes() {
         <Route path="/login" element={<LoginPage />} />
         <Route path="/login-admin" element={<LoginAdminPage />} />
 
-        {/* ---- Rute Publik E-Jurnal (Wajib Login Mahasiswa/Dosen) ---- */}
-        <Route element={<ProtectedPublicRoute />}>
-          <Route element={<PublicLayout />}>
-            <Route path="/"              element={<HomePage />} />
-            <Route path="/katalog"       element={<KatalogPage />} />
-            <Route path="/jurnal/:id"    element={<DetailJurnalPage />} />
-            <Route path="/jurnal/:id/baca" element={<BacaJurnalPage />} />
-            <Route path="*"              element={<NotFoundPage />} />
-          </Route>
+        {/* ---- Rute Publik E-Jurnal (Dapat diakses tanpa login) ---- */}
+        <Route element={<PublicLayout />}>
+          <Route path="/"              element={<HomePage />} />
+          <Route path="/katalog"       element={<KatalogPage />} />
+          <Route path="/jurnal/:id"    element={<DetailJurnalPage />} />
+          <Route path="/jurnal/:id/baca" element={<BacaJurnalPage />} />
+          <Route path="*"              element={<NotFoundPage />} />
         </Route>
 
         {/* ---- Rute Admin (dilindungi) ---- */}

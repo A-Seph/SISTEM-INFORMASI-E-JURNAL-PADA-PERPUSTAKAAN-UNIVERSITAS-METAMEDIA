@@ -1,5 +1,8 @@
+const path = require('path');
+const fs = require('fs/promises');
 const { Op } = require('sequelize');
 const { sequelize, Jurnal, Kategori, DokumenJurnal } = require('../models');
+const { coversDir } = require('../config/storage');
 const AppError = require('../utils/AppError');
 const { getPagination, buildMeta } = require('../utils/pagination');
 const { logActivity } = require('./activityService');
@@ -303,8 +306,17 @@ async function remove(id, akun) {
     }
   }
 
+  const previousCoverPath = jurnal.cover_path;
   const judul = jurnal.judul;
   await jurnal.destroy();
+
+  if (previousCoverPath) {
+    const usedByOther = await Jurnal.count({ where: { cover_path: previousCoverPath } });
+    if (usedByOther === 0) {
+      const oldCoverFile = path.join(coversDir, path.basename(previousCoverPath));
+      await fs.unlink(oldCoverFile).catch(() => {});
+    }
+  }
 
   await logActivity({
     akunId: akun.id,
