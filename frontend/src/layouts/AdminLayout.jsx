@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
+  Activity,
   BarChart3,
   Bell,
   BookOpen,
@@ -26,6 +27,7 @@ const MENU_GROUPS = [
     items: [
       { ke: '/admin/dashboard', label: 'Dashboard', Ikon: LayoutDashboard },
       { ke: '/admin/laporan', label: 'Laporan', Ikon: BarChart3 },
+      { ke: '/admin/aktivitas', label: 'Aktivitas Terbaru', Ikon: Activity },
     ],
   },
   {
