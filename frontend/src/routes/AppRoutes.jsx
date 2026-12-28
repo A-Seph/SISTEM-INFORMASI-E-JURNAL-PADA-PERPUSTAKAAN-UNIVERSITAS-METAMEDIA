@@ -50,6 +50,7 @@ import KelolaKategoriPage from '../pages/admin/KelolaKategoriPage';
 import KelolaPenggunaPage from '../pages/admin/KelolaPenggunaPage';
 import KelolaPenulisPage  from '../pages/admin/KelolaPenulisPage';
 import LaporanPage        from '../pages/admin/LaporanPage';
+import AktivitasPage      from '../pages/admin/AktivitasPage';
 import PengaturanPage     from '../pages/admin/PengaturanPage';
 
 /* ---- Halaman baca jurnal (lazy — PDF.js besar) ---- */
@@ -142,6 +143,7 @@ function AppRoutes() {
             <Route path="/admin/pengguna"   element={<KelolaPenggunaPage />} />
             <Route path="/admin/penulis"    element={<KelolaPenulisPage />} />
             <Route path="/admin/laporan"    element={<LaporanPage />} />
+            <Route path="/admin/aktivitas"  element={<AktivitasPage />} />
             <Route path="/admin/pengaturan" element={<PengaturanPage />} />
             <Route path="/admin/akun"       element={<Navigate to="/admin/pengguna" replace />} />
             <Route path="/admin/dokumen"    element={<Navigate to="/admin/jurnal" replace />} />
