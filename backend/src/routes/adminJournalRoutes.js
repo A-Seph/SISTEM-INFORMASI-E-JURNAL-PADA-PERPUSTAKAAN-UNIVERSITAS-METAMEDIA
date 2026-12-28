@@ -44,13 +44,6 @@ router.post(
   documentController.upload
 );
 
-router.post(
-  '/:id/cover',
-  validate([idParam]),
-  uploadCover,
-  journalController.uploadCover
-);
-
 router.delete(
   '/:id/document/:docId',
   validate([idParam, dokumenIdParam]),

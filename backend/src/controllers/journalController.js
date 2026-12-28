@@ -1,6 +1,11 @@
+const path = require('path');
+const fs = require('fs/promises');
+const { Op } = require('sequelize');
 const journalService = require('../services/journalService');
 const documentService = require('../services/documentService');
+const { logActivity } = require('../services/activityService');
 const { Jurnal } = require('../models');
+const { coversDir } = require('../config/storage');
 const AppError = require('../utils/AppError');
 const asyncHandler = require('../utils/asyncHandler');
 const { success, created } = require('../utils/response');
@@ -52,8 +57,31 @@ const uploadCover = asyncHandler(async (req, res) => {
     throw new AppError('Jurnal tidak ditemukan.', 404);
   }
 
+  const previousCoverPath = jurnal.cover_path;
   const coverUrl = `/api/covers/${req.file.filename}`;
   await jurnal.update({ cover_path: coverUrl });
+
+  if (previousCoverPath && previousCoverPath !== coverUrl) {
+    const usedByOther = await Jurnal.count({
+      where: {
+        cover_path: previousCoverPath,
+        id: { [Op.ne]: jurnal.id },
+      },
+    });
+    if (usedByOther === 0) {
+      const oldFilename = path.basename(previousCoverPath);
+      const oldFilePath = path.join(coversDir, oldFilename);
+      await fs.unlink(oldFilePath).catch(() => {});
+    }
+  }
+
+  if (req.akun && req.akun.id) {
+    await logActivity({
+      akunId: req.akun.id,
+      tindakan: 'unggah_cover',
+      keterangan: `Mengunggah sampul untuk jurnal "${jurnal.judul}".`,
+    });
+  }
 
   return success(res, { id: jurnal.id, cover_path: coverUrl }, 'Cover jurnal berhasil diunggah.');
 });

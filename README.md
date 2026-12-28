@@ -169,3 +169,9 @@ Dependency sudah terpasang (`node_modules` dan `package-lock.json` tersedia di m
 | 4 ✅ | Frontend publik: layout, beranda, katalog + filter, detail, pembaca jurnal |
 | 5 | Frontend admin: login, dashboard, CRUD jurnal/kategori/dokumen/akun, laporan & cetak |
 | 6 | Integrasi, pengujian (fungsional & NFR), dokumentasi |
+
+---
+
+## 7. Dokumentasi QA
+
+- [QA_BUG_INVENTORY_PHASE1.md](./QA_BUG_INVENTORY_PHASE1.md) — Inventaris lengkap 13 bug hasil audit Phase 1 (branch `testing`).

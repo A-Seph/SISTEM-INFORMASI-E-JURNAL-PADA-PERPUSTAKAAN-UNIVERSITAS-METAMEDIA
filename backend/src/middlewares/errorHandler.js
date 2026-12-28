@@ -7,7 +7,7 @@ const {
 } = require('sequelize');
 const AppError = require('../utils/AppError');
 const appConfig = require('../config/app');
-const { maxFileSizeMb } = require('../config/storage');
+const { maxFileSizeMb, maxCoverSizeMb } = require('../config/storage');
 
 function buildErrorBody(message, errors = null) {
   const body = { success: false, message };
@@ -23,15 +23,18 @@ function errorHandler(error, req, res, next) {
   }
 
   if (error instanceof multer.MulterError) {
+    const isCover = error.field === 'cover' || String(req.originalUrl || '').includes('/cover');
+    const limitMb = isCover ? maxCoverSizeMb : maxFileSizeMb;
+    const expectedField = isCover ? 'cover' : 'dokumen';
     if (error.code === 'LIMIT_FILE_SIZE') {
       return res
         .status(422)
-        .json(buildErrorBody(`Ukuran berkas melebihi batas maksimal ${maxFileSizeMb} MB.`));
+        .json(buildErrorBody(`Ukuran berkas melebihi batas maksimal ${limitMb} MB.`));
     }
     if (error.code === 'LIMIT_UNEXPECTED_FILE') {
       return res
         .status(422)
-        .json(buildErrorBody('Field berkas tidak dikenali. Gunakan field "dokumen".'));
+        .json(buildErrorBody(`Field berkas tidak dikenali. Gunakan field "${expectedField}".`));
     }
     return res.status(400).json(buildErrorBody(`Gagal mengunggah berkas: ${error.message}`));
   }

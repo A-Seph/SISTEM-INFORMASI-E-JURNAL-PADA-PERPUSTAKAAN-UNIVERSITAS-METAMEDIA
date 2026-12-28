@@ -55,5 +55,11 @@ module.exports = (sequelize, DataTypes) => {
     }
   );
 
+  AkunAdministrator.prototype.toJSON = function toJSON() {
+    const values = { ...this.get() };
+    delete values.password_hash;
+    return values;
+  };
+
   return AkunAdministrator;
 };

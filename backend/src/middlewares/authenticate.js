@@ -33,6 +33,10 @@ async function authenticate(req, res, next) {
       throw new AppError('Token autentikasi tidak valid.', 401);
     }
 
+    if (!payload || payload.role !== 'admin') {
+      throw new AppError('Akses ditolak. Token bukan milik administrator.', 403);
+    }
+
     const akun = await AkunAdministrator.findByPk(payload.sub, {
       attributes: ['id', 'nama', 'email', 'status'],
     });

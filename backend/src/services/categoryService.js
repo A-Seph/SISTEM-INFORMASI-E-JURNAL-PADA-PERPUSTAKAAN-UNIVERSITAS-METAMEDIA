@@ -14,6 +14,7 @@ async function list() {
       'kategori_id',
       [sequelize.fn('COUNT', sequelize.col('id')), 'jumlah'],
     ],
+    where: { status_publikasi: 'published' },
     group: ['kategori_id'],
     raw: true,
   });

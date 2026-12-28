@@ -1,3 +1,4 @@
+const crypto = require('crypto');
 const path = require('path');
 require('dotenv').config({ path: path.resolve(__dirname, '..', '..', '.env') });
 
@@ -14,6 +15,14 @@ function parseDuration(value, fallbackMs) {
 
 const jwtExpiresIn = process.env.JWT_EXPIRES_IN || '8h';
 
+const jwtSecret = process.env.JWT_SECRET;
+if (!jwtSecret) {
+  if (isProduction) {
+    throw new Error('JWT_SECRET wajib diisi pada environment produksi.');
+  }
+  console.warn('[SECURITY WARN] JWT_SECRET belum diisi di .env; menggunakan secret acak sementara untuk sesi ini.');
+}
+
 const appConfig = {
   nodeEnv,
   isProduction,
@@ -24,7 +33,7 @@ const appConfig = {
     .map((origin) => origin.trim())
     .filter(Boolean),
   jwt: {
-    secret: process.env.JWT_SECRET || 'rahasia-development-jangan-dipakai-di-produksi',
+    secret: jwtSecret || crypto.randomBytes(32).toString('hex'),
     expiresIn: jwtExpiresIn,
   },
   cookie: {
@@ -39,9 +48,5 @@ const appConfig = {
     loginMax: Number(process.env.LOGIN_RATE_LIMIT_MAX || 10),
   },
 };
-
-if (isProduction && !process.env.JWT_SECRET) {
-  throw new Error('JWT_SECRET wajib diisi pada environment produksi.');
-}
 
 module.exports = appConfig;

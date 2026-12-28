@@ -11,6 +11,7 @@ const coversDir = resolveDir(process.env.COVERS_DIR, 'storage/covers');
 const tempDir = resolveDir(process.env.TMP_DIR, 'storage/temp');
 
 const maxFileSizeMb = Number(process.env.MAX_FILE_SIZE_MB || 25);
+const maxCoverSizeMb = Number(process.env.MAX_COVER_SIZE_MB || 2);
 const allowedMime = (process.env.ALLOWED_FILE_MIME || 'application/pdf')
   .split(',')
   .map((item) => item.trim().toLowerCase())
@@ -30,6 +31,8 @@ module.exports = {
   tempDir,
   maxFileSizeMb,
   maxFileSizeBytes: maxFileSizeMb * 1024 * 1024,
+  maxCoverSizeMb,
+  maxCoverSizeBytes: maxCoverSizeMb * 1024 * 1024,
   allowedMime,
   allowedExtensions,
   ensureStorageDirs,
