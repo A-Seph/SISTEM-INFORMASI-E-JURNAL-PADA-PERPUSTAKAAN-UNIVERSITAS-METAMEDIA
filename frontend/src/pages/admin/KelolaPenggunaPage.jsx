@@ -19,6 +19,8 @@ function KelolaPenggunaPage() {
   const [pengguna, setPengguna] = useState(ADMIN_DUMMY_USERS);
   const [kataCari, setKataCari] = useState('');
   const [filterRole, setFilterRole] = useState('');
+  const [halaman, setHalaman] = useState(1);
+  const PER_HALAMAN = 10;
 
   const [modal, setModal] = useState(false);
   const [editId, setEditId] = useState(null);
@@ -151,7 +153,9 @@ function KelolaPenggunaPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {tersaring.map((u) => (
+              {tersaring
+                .slice((halaman - 1) * PER_HALAMAN, halaman * PER_HALAMAN)
+                .map((u) => (
                 <tr key={u.id} className="hover:bg-slate-50/70">
                   <td className="px-4 py-3.5 font-semibold text-[#172B4D]">{u.nama}</td>
                   <td className="px-4 py-3.5 text-slate-600">{u.email}</td>
@@ -199,6 +203,44 @@ function KelolaPenggunaPage() {
             </tbody>
           </table>
         </div>
+
+        {tersaring.length > 0 ? (
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 bg-slate-50/60 px-4 py-3 text-xs text-slate-600">
+            <p>
+              Menampilkan{' '}
+              <span className="font-semibold text-[#172B4D]">
+                {(halaman - 1) * PER_HALAMAN + 1}–
+                {Math.min(halaman * PER_HALAMAN, tersaring.length)}
+              </span>{' '}
+              dari <span className="font-semibold text-[#172B4D]">{tersaring.length}</span> pengguna
+            </p>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                disabled={halaman <= 1}
+                onClick={() => setHalaman((p) => Math.max(1, p - 1))}
+                className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-[#172B4D] transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Sebelumnya
+              </button>
+              <span className="px-2 font-semibold text-[#172B4D]">
+                {halaman} / {Math.max(1, Math.ceil(tersaring.length / PER_HALAMAN))}
+              </span>
+              <button
+                type="button"
+                disabled={halaman >= Math.ceil(tersaring.length / PER_HALAMAN)}
+                onClick={() =>
+                  setHalaman((p) =>
+                    Math.min(Math.ceil(tersaring.length / PER_HALAMAN), p + 1)
+                  )
+                }
+                className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-[#172B4D] transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Berikutnya
+              </button>
+            </div>
+          </div>
+        ) : null}
       </div>
 
       {/* Modal Tambah / Edit Pengguna */}
