@@ -41,6 +41,7 @@ import KatalogPage       from '../pages/public/KatalogPage';
 import DetailJurnalPage  from '../pages/public/DetailJurnalPage';
 import NotFoundPage      from '../pages/public/NotFoundPage';
 import LoginPage         from '../pages/auth/LoginPage';
+import RegisterPage      from '../pages/auth/RegisterPage';
 import LoginAdminPage    from '../pages/auth/LoginAdminPage';
 
 /* ---- Halaman admin (eager — relatif kecil) ---- */
@@ -120,8 +121,9 @@ function AppRoutes() {
   return (
     <Suspense fallback={<FallbackLoading />}>
       <Routes>
-        {/* ---- Halaman Login Mahasiswa & Dosen ---- */}
+        {/* ---- Halaman Login & Register Mahasiswa & Dosen ---- */}
         <Route path="/login" element={<LoginPage />} />
+        <Route path="/register" element={<RegisterPage />} />
         <Route path="/login-admin" element={<LoginAdminPage />} />
 
         {/* ---- Rute Publik E-Jurnal (Dapat diakses tanpa login) ---- */}
