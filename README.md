@@ -218,3 +218,126 @@ Dependency sudah terpasang (`node_modules` dan `package-lock.json` tersedia di m
 
 ### D. Rencana Lanjutan (`feat/s3-storage`)
 - Konfigurasi dummy S3 (`STORAGE_DRIVER`, `S3_*`) disiapkan di `backend/.env.example` untuk migrasi penyimpanan PDF & cover ke Object Storage.
+
+
+---
+
+## 9. Diagram Arsitektur & Alur Sistem (Mermaid)
+
+### 9.1 Arsitektur Sistem
+
+Gambaran hubungan antara frontend React, backend Express REST API, database MySQL, penyimpanan berkas lokal, dan Firebase Authentication.
+
+```mermaid
+flowchart LR
+    User["Pengguna (Mahasiswa / Dosen / Admin)"] --> FE["Frontend (React 19 + Vite)"]
+    FE -->|"REST API (/api/*)"| BE["Backend (Express 5)"]
+    FE -->|"Google Sign-In Popup"| FB["Firebase Authentication"]
+    BE -->|"Sequelize ORM"| DB[("MySQL 8")]
+    BE -->|"PDF & Cover"| ST["Local Storage (backend/storage/)"]
+```
+
+### 9.2 Alur Autentikasi & Registrasi (Manual & Google OAuth)
+
+Alur login dan registrasi menggunakan kredensial lokal maupun Google Sign-In melalui Firebase.
+
+```mermaid
+flowchart TD
+    A(["Mulai"]) --> B{"Pilih Metode"}
+    B -->|"Form Manual"| C["Input NIM / Username / Email & Password"]
+    C --> D["POST /api/auth/*/login atau /register"]
+    D --> E{"Validasi Backend"}
+    E -->|"Valid"| F["Set Cookie JWT httpOnly"]
+    E -->|"Tidak Valid"| G["Tampilkan Pesan Error"]
+    G --> C
+    B -->|"Google OAuth"| H["Firebase signInWithPopup"]
+    H --> I["POST /api/auth/google (email, nama, role)"]
+    I --> J["Cari / Buat Akun di MySQL"]
+    J --> F
+    F --> K["Redirect & Muat Sesi /api/auth/user/me"]
+```
+
+### 9.3 Database Entity Relationship Diagram (ERD)
+
+Relasi tabel utama pada database MySQL sesuai model di `backend/src/models/`.
+
+```mermaid
+erDiagram
+    KATEGORI ||--o{ JURNAL : "kategori_id"
+    JURNAL ||--o{ DOKUMEN_JURNAL : "jurnal_id"
+    AKUN_ADMINISTRATOR ||--o{ RIWAYAT_AKTIVITAS : "akun_id"
+
+    KATEGORI {
+        int id PK
+        string nama_kategori
+        string deskripsi
+    }
+    JURNAL {
+        int id PK
+        string judul
+        string penulis
+        int tahun_terbit
+        int kategori_id FK
+        string status_publikasi
+        string cover_path
+    }
+    DOKUMEN_JURNAL {
+        int id PK
+        int jurnal_id FK
+        string nama_file
+        string lokasi_file
+        string status_akses
+    }
+    AKUN_ADMINISTRATOR {
+        int id PK
+        string nama
+        string email
+        string status
+    }
+    RIWAYAT_AKTIVITAS {
+        int id PK
+        int akun_id FK
+        string tindakan
+        string keterangan
+    }
+    MAHASISWA {
+        int id PK
+        string nim
+        string nama
+        string prodi
+        string status
+    }
+    DOSEN {
+        int id PK
+        string nidn
+        string username
+        string email
+        string status
+    }
+```
+
+### 9.4 Git Branch Workflow
+
+Alur kerja branch kolaboratif yang digunakan pada repository ini.
+
+```mermaid
+flowchart LR
+    Main["main (produksi / stabil)"] --> Fix["fix/admin"]
+    Main --> FeatAdmin["feat/admin"]
+    Main --> FeatReg["feat/register"]
+    Main --> FeatS3["feat/s3-storage"]
+    Fix -->|"Pull Request"| Main
+    FeatAdmin -->|"Pull Request"| Main
+    FeatReg -->|"Pull Request"| Main
+    FeatS3 -->|"Pull Request"| Main
+```
+
+---
+
+## 10. Aturan Dokumentasi untuk AI Agent Berikutnya
+
+1. Selalu periksa `README.md`, `backend/README.md`, dan `frontend/README.md` sebelum membuat dokumen baru.
+2. Jangan menduplikasi informasi global; arahkan README subfolder ke dokumentasi utama.
+3. **Wajib perbarui diagram Mermaid** jika perubahan kode mengubah alur sistem, arsitektur, endpoint API, atau relasi tabel database.
+4. Jangan menulis secret, API key, atau kredensial asli di dalam dokumentasi.
+5. Pastikan setiap instruksi dan link internal sesuai implementasi aktual sebelum menyatakan selesai.
