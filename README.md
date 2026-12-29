@@ -230,11 +230,11 @@ Gambaran hubungan antara frontend React, backend Express REST API, database MySQ
 
 ```mermaid
 flowchart LR
-    User["Pengguna (Mahasiswa / Dosen / Admin)"] --> FE["Frontend (React 19 + Vite)"]
-    FE -->|"REST API (/api/*)"| BE["Backend (Express 5)"]
-    FE -->|"Google Sign-In Popup"| FB["Firebase Authentication"]
-    BE -->|"Sequelize ORM"| DB[("MySQL 8")]
-    BE -->|"PDF & Cover"| ST["Local Storage (backend/storage/)"]
+    User[Pengguna] --> FE[Frontend React + Vite]
+    FE -->|REST API| BE[Backend Express 5]
+    FE -->|Google Sign-In| FB[Firebase Auth]
+    BE -->|Sequelize ORM| DB[(MySQL 8)]
+    BE -->|PDF dan Cover| ST[Local Storage]
 ```
 
 ### 9.2 Alur Autentikasi & Registrasi (Manual & Google OAuth)
@@ -243,18 +243,18 @@ Alur login dan registrasi menggunakan kredensial lokal maupun Google Sign-In mel
 
 ```mermaid
 flowchart TD
-    A(["Mulai"]) --> B{"Pilih Metode"}
-    B -->|"Form Manual"| C["Input NIM / Username / Email & Password"]
-    C --> D["POST /api/auth/*/login atau /register"]
-    D --> E{"Validasi Backend"}
-    E -->|"Valid"| F["Set Cookie JWT httpOnly"]
-    E -->|"Tidak Valid"| G["Tampilkan Pesan Error"]
+    A([Mulai]) --> B{Pilih Metode}
+    B -->|Form Manual| C[Input NIM / Email dan Password]
+    C --> D[POST API Auth Login atau Register]
+    D --> E{Validasi Backend}
+    E -->|Valid| F[Set Cookie JWT httpOnly]
+    E -->|Tidak Valid| G[Tampilkan Pesan Error]
     G --> C
-    B -->|"Google OAuth"| H["Firebase signInWithPopup"]
-    H --> I["POST /api/auth/google (email, nama, role)"]
-    I --> J["Cari / Buat Akun di MySQL"]
+    B -->|Google OAuth| H[Firebase signInWithPopup]
+    H --> I[POST API Auth Google]
+    I --> J[Cari atau Buat Akun MySQL]
     J --> F
-    F --> K["Redirect & Muat Sesi /api/auth/user/me"]
+    F --> K[Redirect dan Muat Sesi]
 ```
 
 ### 9.3 Database Entity Relationship Diagram (ERD)
@@ -322,22 +322,12 @@ Alur kerja branch kolaboratif yang digunakan pada repository ini.
 
 ```mermaid
 flowchart LR
-    Main["main (produksi / stabil)"] --> Fix["fix/admin"]
-    Main --> FeatAdmin["feat/admin"]
-    Main --> FeatReg["feat/register"]
-    Main --> FeatS3["feat/s3-storage"]
-    Fix -->|"Pull Request"| Main
-    FeatAdmin -->|"Pull Request"| Main
-    FeatReg -->|"Pull Request"| Main
-    FeatS3 -->|"Pull Request"| Main
+    Main[main] --> Fix[fix/admin]
+    Main --> FeatAdmin[feat/admin]
+    Main --> FeatReg[feat/register]
+    Main --> FeatS3[feat/s3-storage]
+    Fix -->|Pull Request| Main
+    FeatAdmin -->|Pull Request| Main
+    FeatReg -->|Pull Request| Main
+    FeatS3 -->|Pull Request| Main
 ```
-
----
-
-## 10. Aturan Dokumentasi untuk AI Agent Berikutnya
-
-1. Selalu periksa `README.md`, `backend/README.md`, dan `frontend/README.md` sebelum membuat dokumen baru.
-2. Jangan menduplikasi informasi global; arahkan README subfolder ke dokumentasi utama.
-3. **Wajib perbarui diagram Mermaid** jika perubahan kode mengubah alur sistem, arsitektur, endpoint API, atau relasi tabel database.
-4. Jangan menulis secret, API key, atau kredensial asli di dalam dokumentasi.
-5. Pastikan setiap instruksi dan link internal sesuai implementasi aktual sebelum menyatakan selesai.
