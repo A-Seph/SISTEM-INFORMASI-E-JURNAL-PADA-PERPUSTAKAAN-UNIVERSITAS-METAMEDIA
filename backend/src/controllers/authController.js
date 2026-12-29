@@ -107,10 +107,54 @@ const meUser = asyncHandler(async (req, res) => {
   return success(res, user, 'Profil pengguna berhasil diambil.');
 });
 
+const registerMahasiswa = asyncHandler(async (req, res) => {
+  const { token, user } = await authService.registerMahasiswa(req.body);
+
+  res.cookie(USER_COOKIE_NAME, token, {
+    ...cookieOptions,
+    maxAge: appConfig.cookie.maxAgeMs,
+  });
+
+  return res.status(201).json({
+    success: true,
+    message: 'Registrasi mahasiswa berhasil.',
+    data: user,
+  });
+});
+
+const registerDosen = asyncHandler(async (req, res) => {
+  const { token, user } = await authService.registerDosen(req.body);
+
+  res.cookie(USER_COOKIE_NAME, token, {
+    ...cookieOptions,
+    maxAge: appConfig.cookie.maxAgeMs,
+  });
+
+  return res.status(201).json({
+    success: true,
+    message: 'Registrasi dosen berhasil.',
+    data: user,
+  });
+});
+
+const loginGoogle = asyncHandler(async (req, res) => {
+  const { token, user } = await authService.loginOrRegisterGoogle(req.body);
+
+  res.cookie(USER_COOKIE_NAME, token, {
+    ...cookieOptions,
+    maxAge: appConfig.cookie.maxAgeMs,
+  });
+
+  return success(res, user, 'Login Google berhasil.');
+});
+
 module.exports = {
   login,
   loginMahasiswa,
   loginDosen,
+  registerMahasiswa,
+  registerDosen,
+  loginGoogle,
   logout,
   logoutUser,
   me,
