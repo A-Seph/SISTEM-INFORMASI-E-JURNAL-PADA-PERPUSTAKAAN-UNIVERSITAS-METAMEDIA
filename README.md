@@ -175,3 +175,40 @@ Dependency sudah terpasang (`node_modules` dan `package-lock.json` tersedia di m
 ## 7. Dokumentasi QA
 
 - [QA_BUG_INVENTORY_PHASE1.md](./QA_BUG_INVENTORY_PHASE1.md) — Inventaris lengkap 13 bug hasil audit Phase 1 (branch `testing`).
+
+---
+
+## 8. Riwayat Pembaruan (Changelog)
+
+### A. Audit QA & Perbaikan Keamanan / Bug (`testing` → Phase 1–2.2)
+- **BUG-001 (P0):** Menutup celah *cross-role privilege escalation* dengan menambahkan klaim `role: 'admin'` pada JWT administrator dan memvalidasi `payload.role === 'admin'` di `authenticate.js`.
+- **BUG-002 (P1):** Mencegah kebocoran `password_hash` pada API pembuatan akun admin (`AkunAdministrator.prototype.toJSON()` + `SAFE_ATTRIBUTES`).
+- **BUG-003 (P1):** Mengubah penggantian dokumen (`mode=ganti`) menjadi transaksional (`sequelize.transaction()`) agar dokumen lama aman jika terjadi kegagalan insert.
+- **BUG-004 (P1) & BUG-009 (P2):** Menyelaraskan akses rute publik tanpa login serta memperbaiki redirect `/admin/*` ke `/login-admin`.
+- **BUG-005 (P2):** Menghapus duplikasi route `POST /api/journals/:id/cover`.
+- **BUG-006 (P2):** Memperketat validasi PDF (menghapus `application/octet-stream` dan menambahkan pengecekan *magic bytes* `%PDF-`).
+- **BUG-007 (P2):** Menyelaraskan batas ukuran cover dengan `MAX_COVER_SIZE_MB` dan memperbaiki pesan error Multer per field.
+- **BUG-008 (P2):** Memfilter agregasi jumlah jurnal kategori publik hanya untuk status `published`.
+- **BUG-010 (P3):** Menghapus *hardcoded fallback* `JWT_SECRET` di `config/app.js`.
+- **BUG-011 (P3):** Membersihkan berkas cover lama/yatim saat ganti cover atau hapus jurnal (hanya jika tidak dipakai record lain).
+- **BUG-012 (P3):** Menambahkan audit logging pada `uploadCover` dan `logoutUser`.
+- **BUG-013 (P4):** Menghapus file halaman admin yang tidak terpakai (`KelolaAkunPage.jsx`, `KelolaDokumenPage.jsx`).
+
+### B. Perbaikan & Fitur Admin (`fix/admin`, `feat/admin`)
+- **Sidebar & Layout:** Memindahkan tombol ciutkan sidebar ke header (ikon `PanelLeft`), mengelompokkan menu per kategori (**Menu**, **Koleksi**, **Sistem**), memindahkan dropdown profil administrator ke footer sidebar, merapatkan spacing, dan menyembunyikan scrollbar putih bawaan.
+- **Mobile Responsiveness:** Memperbaiki horizontal overflow di mobile dan menambahkan `min-w-0` + scroll horizontal pada tabel **Jurnal Baru Ditambahkan**.
+- **Aktivitas Terbaru:** Menambahkan halaman dan menu `/admin/aktivitas` lengkap dengan pencarian aktivitas.
+- **Kelola Penulis:** Menambahkan filter **Bidang Keilmuan**, **Sort By** (Jurnal Terbanyak/Tersedikit, Nama A–Z/Z–A), dan pagination (10 item/halaman).
+- **Kelola Jurnal & Kelola Pengguna:** Menambahkan pagination (10 item/halaman).
+- **Ikon Sidebar:** Mengganti ikon generik menjadi `History`, `Folder`, dan `BookUser`.
+- **Pengaturan:** Menambahkan **drag & drop upload** untuk **Logo Perpustakaan**.
+- **Laporan (`/admin/laporan`):** Menambahkan filter jenis laporan (**Semua Koleksi**, **Per Penulis / Dosen**, **Per Kategori**, **Per Status**), **Kop Surat resmi Universitas Metamedia**, format **A4 Landscape**, blok tanda tangan Kepala Perpustakaan, serta fitur **auto-download PDF** sekali klik (`jspdf` + `jspdf-autotable`).
+
+### C. Autentikasi & Registrasi (`feat/register`)
+- **Backend Registrasi & OAuth:** Menambahkan `POST /api/auth/mahasiswa/register`, `POST /api/auth/dosen/register`, dan `POST /api/auth/google` (login/registrasi otomatis 1 klik mengikuti peran `mahasiswa` / `dosen`).
+- **Frontend `/register` & Firebase Google OAuth:** Mendaftarkan Web App Firebase `ejurnal-web`, mengaktifkan Google Sign-In di Firebase Authentication, dan mengintegrasikan `signInWithPopup`.
+- **Shared `AuthLayout` & `GoogleSignInButton`:** Desain **full-bleed split-screen** konsisten pada `/login` dan `/register`, pill switch **Daftar | Masuk**, dimensi panel identik (`lg:h-dvh`), toggle lihat/sembunyikan kata sandi, navigasi 2 arah ke `/login`, `/register`, dan `/login-admin`, serta perbaikan scrollbar vertikal dan autofill email admin pada input NIM.
+- **Konfigurasi:** Menambahkan variabel dummy `VITE_FIREBASE_*` pada `frontend/.env.example`.
+
+### D. Rencana Lanjutan (`feat/s3-storage`)
+- Konfigurasi dummy S3 (`STORAGE_DRIVER`, `S3_*`) disiapkan di `backend/.env.example` untuk migrasi penyimpanan PDF & cover ke Object Storage.
